@@ -7,7 +7,7 @@
 | id | check | status | evidence | tool |
 |---|---|---|---|---|
 | config-reachability | `sh -c git -C <workspace>/do-it rev-parse --short origin/main && git -C <workspace>/do-it show origin/main:core/companions.json | grep -m1 '"version"'` | PRESENT | d38cedb |  |
-| live-registry | `sh -c cd <pilot>/pilot-api-core && gh pr view 727 --json state -q .state` | PRESENT | CLOSED |  |
+| live-registry | `sh -c cd <pilot-repo>/a consumer service && gh pr view 727 --json state -q .state` | PRESENT | CLOSED |  |
 | deployed-vs-installed | `sh -c test -f <workspace>/init-it/plugins/init-it/scripts/init-it.mjs && ! git -C <workspace>/init-it rev-parse 2>/dev/null && echo 'init-it local, not a repo'` | PRESENT | init-it local, not a repo |  |
 | credential-validity | `gh auth status` | PRESENT | github.com |  |
 | dependency-actual-usage | `sh -c git -C <workspace>/build-it cat-file -e origin/main:plugins/build-it/scripts/status/status-write.mjs && echo present` | PRESENT | present |  |
