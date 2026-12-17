@@ -1,6 +1,6 @@
 {
   "host": "engine",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "display": "Engine",
   "level": "experimental",
   "server_side": "declined",
