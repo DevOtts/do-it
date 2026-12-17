@@ -34,7 +34,7 @@ test('T-OH-H02 a DO_IT_PROJECT_DIR already set is kept; no project folder writes
   const kept = run({ CLAUDE_PROJECT_DIR: '/x', DO_IT_PROJECT_DIR: '/mine' });
   assert.ok(!kept.text.includes('DO_IT_PROJECT_DIR'));
   const none = run({ CLAUDE_PROJECT_DIR: undefined, DO_IT_PROJECT_DIR: undefined });
-  assert.equal(none.text, 'export DO_IT_SESSION_ENV=CLAUDE_CODE_SESSION_ID\n');
+  assert.match(none.text, /^export DO_IT_SESSION_ENV=CLAUDE_CODE_SESSION_ID\nexport DO_IT_ENV_FILE='[^']+env\.sh'\n$/);
 });
 
 test('T-OH-H03 [REAL] both hooks hand CLAUDE_PROJECT_DIR to the spine as DO_IT_PROJECT_DIR (a value already set wins)', async () => {

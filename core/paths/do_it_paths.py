@@ -7,7 +7,7 @@ Python >= 3.9, standard library only, no writes except ensure_dir. Names no host
 import os
 import subprocess
 
-DO_IT_PATHS_VERSION = "1.1.0"
+DO_IT_PATHS_VERSION = "1.2.0"
 DO_IT_STAGES = ["prompt", "plan", "build", "review", "deploy", "conclude", "reconcile"]
 
 DO_IT_LAYOUT = {
@@ -118,10 +118,41 @@ def _stage_dir(info, env, stage, kind):
     return _join(_home(info, env), e["sub"])
 
 
+DO_IT_NOTICE_LEGACY = "legacy folder <dir> in use \u2014 run do-it migrate"
+DO_IT_NOTICE_NESTED = "sub-project plan folder <dir> in use (do-it migrate leaves nested plan folders in place)"
+
+
+def _inside(child, parent):
+    return child.startswith(parent + os.sep)
+
+
+def _nested_plan(info):
+    """Amendment A4: the nearest .plan-it walking up from cwd, below the project base (or cwd's checkout top)."""
+    base = _base(info)
+    if _inside(info["cwd"], base):
+        stop = base
+    else:
+        stop = info["cwdGit"]["top"] if info["cwdGit"] else None
+    if not stop or not _inside(info["cwd"], stop):
+        return None
+    d = info["cwd"]
+    while _inside(d, stop):
+        p = os.path.join(d, ".plan-it")
+        if os.path.isdir(p):
+            return p
+        d = os.path.dirname(d)
+    return None
+
+
 def _legacy(info, stage, kind):
     e = _entry(stage, kind)
     base = _checkout(info) if e.get("checkoutLocal") else _base(info)
-    return [os.path.join(base, n) for n in e["legacy"]]
+    out = [os.path.join(base, n) for n in e["legacy"]]
+    if stage == "plan" and not kind:
+        nested = _nested_plan(info)
+        if nested:
+            out.insert(0, nested)
+    return out
 
 
 def stage_dir(stage, cwd=None, env=None, kind=None, project=None):
@@ -152,6 +183,10 @@ def stage_dir_active(stage, cwd=None, env=None, kind=None, project=None):
     env = _env(env)
     e = _entry(stage, kind)
     d = _stage_dir(info, env, stage, kind)
+    if stage == "plan" and not kind:
+        nested = _nested_plan(info)
+        if nested:
+            return {"dir": nested, "legacy": True, "nested": True, "readOnly": []}
     legacy = _legacy(info, stage, kind)
     ro = e.get("readOnly", [])
     read_only = [p for p in legacy if os.path.basename(p) in ro and os.path.isdir(p) and _realpath(p) != _realpath(d)]
@@ -164,6 +199,12 @@ def stage_dir_active(stage, cwd=None, env=None, kind=None, project=None):
             return {"dir": d, "legacy": False, "readOnly": read_only}
         return {"dir": p, "legacy": True, "readOnly": read_only}
     return {"dir": d, "legacy": False, "readOnly": read_only}
+
+
+def stage_notice(active):
+    if not active or not active.get("legacy"):
+        return None
+    return (DO_IT_NOTICE_NESTED if active.get("nested") else DO_IT_NOTICE_LEGACY).replace("<dir>", active["dir"])
 
 
 def held_lock(stage, file, cwd=None, env=None, kind=None, project=None):

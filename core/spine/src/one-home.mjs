@@ -21,14 +21,41 @@ export const OH_D12_COPIES = ['plan/plan-it', 'build/build-it-reports', 'build/f
 export const OH_LOCKS = [{ stage: 'build', kind: 'state', file: 'RUNLOCK' }, { stage: 'deploy', kind: undefined, file: 'router.lock' }];
 
 // [{ legacy: '.plan-it', sub: 'plan', stage, kind }] in the layout's priority order.
+// Amendment A1: .fable-it-reports keeps its own sub-folder (its lessons.md/report.md collide with build-it's);
+// the link left at .fable-it-reports points there, so readers still get it as a read-only folder.
+export const OH_SUB_OVERRIDE = { '.fable-it-reports': 'build/reports/fable-it' };
+
 export function ohMoves() {
   const out = [];
   for (const [stage, kinds] of Object.entries(DO_IT_LAYOUT)) {
     for (const [kind, e] of Object.entries(kinds)) {
-      for (const legacy of e.legacy) out.push({ legacy, sub: e.sub, stage, kind: kind || undefined });
+      for (const legacy of e.legacy) out.push({ legacy, sub: OH_SUB_OVERRIDE[legacy] || e.sub, stage, kind: kind || undefined });
     }
   }
   return out;
+}
+
+// Amendment A4: sub-project .plan-it folders stay where they are (merging them into one .do-it/plan would collide).
+// Listed, never moved. Dot folders (legacy archives included) and node_modules are not searched.
+export const OH_NESTED_SCAN = { depth: 8, dirs: 50000 };
+export function ohNestedPlans(base) {
+  const out = [];
+  let seen = 0;
+  const queue = [[base, 0]];
+  while (queue.length && seen < OH_NESTED_SCAN.dirs) {
+    const [dir, depth] = queue.shift();
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    entries.sort((a, b) => (a.name < b.name ? -1 : 1));
+    for (const e of entries) {
+      if (!e.isDirectory()) continue;
+      if (e.name === '.plan-it' && dir !== base) out.push(path.relative(base, path.join(dir, e.name)));
+      if (e.name.startsWith('.') || e.name === 'node_modules' || depth >= OH_NESTED_SCAN.depth) continue;
+      seen++;
+      queue.push([path.join(dir, e.name), depth + 1]);
+    }
+  }
+  return { nested: out.sort(), truncated: queue.length > 0 };
 }
 
 function ohLstat(p) {
@@ -215,17 +242,43 @@ function ohApplyMove(base, row, links) {
 function ohLedgerStep(base, dry, wanted, env) {
   const hist = path.join(base, '.agents', 'history');
   const needs = fs.existsSync(path.join(hist, 'INDEX.md')) && !fs.readdirSync(hist).includes('index.md');
-  const cmd = 'conclude-it ledger convert --root ' + base;
+  const cmd = 'node <conclude-it plugin>/skills/conclude-it/scripts/ledger.mjs convert --root ' + base;
   if (!needs) return { state: 'none', note: 'no INDEX.md to convert' };
   if (!wanted) return { state: 'pending', run: cmd };
   // a dry run never starts another tool: "writes nothing" must not depend on that tool honouring a flag
   if (dry) return { state: 'pending', run: cmd, note: 'dry run: not started' };
+  // DO_IT_CONCLUDE_CLI names conclude-it's ledger.mjs (argv: convert [--dry-run] --root R)
   const script = env.DO_IT_CONCLUDE_CLI;
-  const argv = ['ledger', 'convert', '--root', base];
-  const r = script ? cp.spawnSync(process.execPath, [script, ...argv], { encoding: 'utf8', env })
-    : cp.spawnSync('conclude-it', argv, { encoding: 'utf8', env });
-  if (r.error && r.error.code === 'ENOENT') return { state: 'pending', run: cmd, note: 'no conclude-it command found (set DO_IT_CONCLUDE_CLI to its script)' };
+  if (!script || !fs.existsSync(script)) return { state: 'pending', run: cmd, note: 'conclude-it ledger.mjs not found: set DO_IT_CONCLUDE_CLI to it' };
+  const r = cp.spawnSync(process.execPath, [script, 'convert', '--root', base], { encoding: 'utf8', env });
   return { state: r.status === 0 ? 'converted' : 'failed', exit: r.status, output: ((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-20) };
+}
+
+function ohAge(ms) {
+  const m = Math.round(ms / 60000);
+  return m < 120 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days';
+}
+
+// `migrate --list-blockers`: what stops --apply, with enough detail to decide whether it is stale. Reads only.
+export function ohListBlockers(base, runHome, blockers) {
+  const now = Date.now();
+  const lines = [];
+  for (const b of blockers) {
+    if (b.kind === 'lock') {
+      const p = path.join(base, b.path);
+      const st = ohLstat(p);
+      let head = '';
+      try { head = readText(p, 4096).replace(/\s+/g, ' ').trim().slice(0, 160); } catch { /* unreadable or not a file */ }
+      lines.push('lock ' + b.path + ' (modified ' + (st ? ohAge(now - st.mtimeMs) + ' ago' : '?') + ')' + (head ? ': ' + head : ''));
+    } else {
+      let s = {};
+      try { s = JSON.parse(readText(path.join(runHome, 'runs', b.run_id, 'state.json'))); } catch { /* unreadable */ }
+      const upd = Date.parse(s.updated_at || s.created_at || '');
+      lines.push('run ' + b.run_id + ' BUILDING' + (Number.isNaN(upd) ? '' : ', last update ' + ohAge(now - upd) + ' ago') + (s.request ? ': ' + String(s.request).replace(/\s+/g, ' ').slice(0, 100) : ''));
+    }
+  }
+  if (!lines.length) lines.push('nothing blocks migrate --apply');
+  return { outcome: 'MIGRATE_BLOCKERS', exit: blockers.length ? 2 : 0, root: base, home: path.join(base, '.do-it'), lines, blockers: blockers.length };
 }
 
 export function cmdOneHomeMigrate(ctx, args) {
@@ -240,7 +293,9 @@ export function cmdOneHomeMigrate(ctx, args) {
   const isGit = !!info.git;
   const plan = ohPlan(ctx, base, isGit);
   // runs live in the project's home (or DO_IT_HOME when set), whatever folder migrate was started from
-  const blockers = ohBlockers({ ...ctx, home: ctx.env.DO_IT_HOME ? ctx.home : path.join(base, '.do-it') }, base);
+  const runHome = ctx.env.DO_IT_HOME ? ctx.home : path.join(base, '.do-it');
+  const blockers = ohBlockers({ ...ctx, home: runHome }, base);
+  if (f['list-blockers']) return ohListBlockers(base, runHome, blockers);
   const todo = plan.moves.filter((m) => m.state === 'move');
   const linkNames = plan.moves.map((m) => m.legacy);
   let ignoreText = '';
@@ -256,6 +311,9 @@ export function cmdOneHomeMigrate(ctx, args) {
   }
   if (!plan.moves.length) lines.push('no legacy folders found');
   for (const u of plan.unexpected) lines.push('unexpected: ' + u.path + ': ' + u.why);
+  const nested = ohNestedPlans(base);
+  for (const n of nested.nested) lines.push('nested — left in place: ' + n);
+  if (nested.truncated) lines.push('note: nested plan folder search stopped early (large tree); more may exist');
   for (const c of plan.conflicts) lines.push('CONFLICT: ' + c.file + ' differs from ' + (c.with || c.target));
   for (const b of blockers) lines.push('BLOCKED: ' + (b.kind === 'lock' ? 'lock held at ' + b.path : 'run ' + b.run_id + ' is BUILDING'));
   if (gi.rewritten.length) lines.push('.gitignore: drop trailing slash on ' + gi.rewritten.join(', '));
@@ -264,8 +322,8 @@ export function cmdOneHomeMigrate(ctx, args) {
   if (ledger.state === 'pending') lines.push('ledger: run `' + ledger.run + '`' + (ledger.note ? ' (' + ledger.note + ')' : ''));
   else if (ledger.state !== 'none') lines.push('ledger: ' + ledger.state);
 
-  const summary = { root: base, git: isGit, dry_run: dry, moves: todo.length, files: todo.reduce((n, m) => n + m.files, 0), bytes: todo.reduce((n, m) => n + m.bytes, 0), unexpected: plan.unexpected.length, conflicts: plan.conflicts.length, blockers: blockers.length, ledger: ledger.state };
-  const detail = f.json ? { plan: plan.moves.map((m) => ({ from: m.from, to: m.to, state: m.state, files: m.files, bytes: m.bytes, tracked: m.tracked.length, ignored: m.ignored.length, same: m.same.length })), unexpected: plan.unexpected, conflicts: plan.conflicts, blocked_by: blockers, gitignore: { add: gi.added, rewrite: gi.rewritten } } : {};
+  const summary = { root: base, git: isGit, dry_run: dry, moves: todo.length, files: todo.reduce((n, m) => n + m.files, 0), bytes: todo.reduce((n, m) => n + m.bytes, 0), unexpected: plan.unexpected.length, nested_plans: nested.nested.length, conflicts: plan.conflicts.length, blockers: blockers.length, ledger: ledger.state };
+  const detail = f.json ? { plan: plan.moves.map((m) => ({ from: m.from, to: m.to, state: m.state, files: m.files, bytes: m.bytes, tracked: m.tracked.length, ignored: m.ignored.length, same: m.same.length })), unexpected: plan.unexpected, conflicts: plan.conflicts, blocked_by: blockers, nested_plans: nested.nested, gitignore: { add: gi.added, rewrite: gi.rewritten } } : {};
   if (dry) {
     const would = plan.conflicts.length || blockers.length ? 'apply would refuse (exit 2)' : (todo.length || gi.changed ? 'apply would move ' + todo.length + ' folders' : 'nothing to do');
     lines.push(would);

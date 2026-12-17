@@ -70,9 +70,9 @@ test('T-OH-C01 [REAL] --dry-run (and no flag) prints the full plan and writes no
     const text = r.out.lines.join('\n');
     assert.match(text, /\.plan-it -> \.do-it\/plan \(1 tracked, 1 untracked\/ignored; 2 files/);
     assert.match(text, /\.taskstate -> \.do-it\/build\/state/);
-    assert.match(text, /\.fable-it-reports -> \.do-it\/build\/reports/);
+    assert.match(text, /\.fable-it-reports -> \.do-it\/build\/reports\/fable-it \(/);
     assert.match(text, /\.deploy-it -> \.do-it\/deploy \(2 tracked/);
-    assert.match(text, /ledger: run `conclude-it ledger convert --root /);
+    assert.match(text, /ledger: run `node .*ledger\.mjs convert --root /);
   }
   assert.deepEqual(snapshot(repo.dir), before);
 });
@@ -89,11 +89,11 @@ test('T-OH-C02 [REAL] --apply moves tracked files with git mv and ignored ones b
   assert.equal(read('.do-it/plan/feature.state.json'), '{"s":1}\n');
   assert.equal(read('.do-it/build/state/evidence.md'), 'evidence\n');
   assert.equal(read('.do-it/build/reports/run-1.md'), 'r1\n');
-  assert.equal(read('.do-it/build/reports/run-0.md'), 'r0\n');
+  assert.equal(read('.do-it/build/reports/fable-it/run-0.md'), 'r0\n', 'A1: fable reports keep their own sub-folder');
   assert.equal(read('.do-it/review/state/state.json'), '{}\n');
   assert.equal(read('.do-it/deploy/adapter.json'), '{"a":1}\n');
   assert.equal(read('.do-it/conclude/setup.json'), '{}\n');
-  for (const [old, to] of [['.plan-it', '.do-it/plan'], ['.taskstate', '.do-it/build/state'], ['.build-it-reports', '.do-it/build/reports'], ['.fable-it-reports', '.do-it/build/reports'], ['.review-it', '.do-it/review/state'], ['.deploy-it', '.do-it/deploy'], ['.conclude-it', '.do-it/conclude']]) {
+  for (const [old, to] of [['.plan-it', '.do-it/plan'], ['.taskstate', '.do-it/build/state'], ['.build-it-reports', '.do-it/build/reports'], ['.fable-it-reports', '.do-it/build/reports/fable-it'], ['.review-it', '.do-it/review/state'], ['.deploy-it', '.do-it/deploy'], ['.conclude-it', '.do-it/conclude']]) {
     assert.ok(fs.lstatSync(path.join(d, old)).isSymbolicLink(), old + ' is a link');
     assert.equal(fs.realpathSync(path.join(d, old)), path.join(d, to));
   }
@@ -202,18 +202,18 @@ test('T-OH-C08 [REAL] --ledger runs the conclude-it converter when one is found;
   const repo = fixture();
   const none = real(repo, ['migrate', '--apply', '--ledger'], { PATH: '/usr/bin:/bin' });
   assert.equal(none.code, 0, none.stdout);
-  assert.match(none.out.lines.join('\n'), /ledger: run `conclude-it ledger convert --root .*` \(no conclude-it command found/);
+  assert.match(none.out.lines.join('\n'), /ledger: run `node <conclude-it plugin>\/skills\/conclude-it\/scripts\/ledger\.mjs convert --root .*` \(conclude-it ledger\.mjs not found/);
   const repo2 = fixture();
   const stub = path.join(tmp('dit-oh-cli-'), 'conclude-it.mjs');
   fs.writeFileSync(stub, "import fs from 'node:fs'; const a = process.argv.slice(2); fs.writeFileSync(a[a.indexOf('--root') + 1] + '/.agents/history/index.md', 'converted ' + a.join(' ') + '\\n');\n");
   const r = real(repo2, ['migrate', '--apply', '--ledger'], { DO_IT_CONCLUDE_CLI: stub });
   assert.equal(r.code, 0, r.stdout);
   assert.equal(r.out.summary.ledger, 'converted');
-  assert.match(fs.readFileSync(path.join(repo2.dir, '.agents/history/index.md'), 'utf8'), /^converted ledger convert --root /);
+  assert.match(fs.readFileSync(path.join(repo2.dir, '.agents/history/index.md'), 'utf8'), /^converted convert --root /);
   const dry = fixture();
   const before = snapshot(dry.dir);
   const d = real(dry, ['migrate', '--dry-run', '--ledger'], { DO_IT_CONCLUDE_CLI: stub });
-  assert.match(d.out.lines.join('\n'), /ledger: run `conclude-it ledger convert --root .*` \(dry run: not started\)/);
+  assert.match(d.out.lines.join('\n'), /ledger: run `node .*ledger\.mjs convert --root .*` \(dry run: not started\)/);
   assert.deepEqual(snapshot(dry.dir), before, 'the converter is not started by a dry run');
 });
 
@@ -228,4 +228,52 @@ test('T-OH-C09 [REAL] a plain folder (no git) migrates by rename; --root picks t
   assert.ok(fs.lstatSync(path.join(dir, '.taskstate')).isSymbolicLink());
   assert.ok(!fs.existsSync(path.join(dir, '.gitignore')), 'no .gitignore outside git');
   assert.ok(!fs.existsSync(path.join(elsewhere, '.do-it')));
+});
+
+test('T-OH-C10 [REAL] A1: fable and build-it reports with the same names do not conflict; the old link still resolves for readers', () => {
+  const repo = fixture();
+  put(repo.dir, '.build-it-reports/lessons.md', 'build\n');
+  put(repo.dir, '.fable-it-reports/lessons.md', 'fable\n');
+  const r = real(repo, ['migrate', '--apply']);
+  assert.equal(r.code, 0, r.stdout);
+  assert.equal(fs.readFileSync(path.join(repo.dir, '.do-it/build/reports/lessons.md'), 'utf8'), 'build\n');
+  assert.equal(fs.readFileSync(path.join(repo.dir, '.fable-it-reports/lessons.md'), 'utf8'), 'fable\n');
+  const a = stageDirActive('build', { cwd: repo.dir, env: repo.env, kind: 'reports' });
+  assert.equal(a.dir, path.join(repo.dir, '.do-it/build/reports'));
+  assert.deepEqual(a.readOnly, [path.join(repo.dir, '.fable-it-reports')]);
+});
+
+test('T-OH-C11 [REAL] A4: nested sub-project .plan-it folders are listed and left in place, never a blocker', () => {
+  const repo = fixture();
+  put(repo.dir, 'docs/.plan-it/a.state.json', '{}\n');
+  put(repo.dir, 'Standards/adoption/.plan-it/b.state.json', '{}\n');
+  put(repo.dir, '.taskstate/archive/old/.plan-it/c.state.json', '{}\n');
+  const dry = real(repo, ['migrate']);
+  const text = dry.out.lines.join('\n');
+  assert.match(text, /nested — left in place: Standards\/adoption\/\.plan-it/);
+  assert.match(text, /nested — left in place: docs\/\.plan-it/);
+  assert.doesNotMatch(text, /left in place: \.taskstate/, 'archives inside legacy folders move as content');
+  assert.equal(dry.out.summary.nested_plans, 2);
+  assert.equal(dry.out.summary.blockers, 0);
+  assert.equal(real(repo, ['migrate', '--apply']).code, 0);
+  assert.ok(fs.statSync(path.join(repo.dir, 'docs/.plan-it')).isDirectory() && !fs.lstatSync(path.join(repo.dir, 'docs/.plan-it')).isSymbolicLink());
+  assert.ok(fs.existsSync(path.join(repo.dir, 'Standards/adoption/.plan-it/b.state.json')));
+});
+
+test('T-OH-C12 [REAL] --list-blockers shows each lock and BUILDING run with its age, writes nothing, exits 2 when blocked', () => {
+  const repo = fixture();
+  put(repo.dir, '.taskstate/RUNLOCK', '{"owner":"s1","pid":42}');
+  put(repo.dir, '.do-it/runs/r-1/state.json', JSON.stringify({ status: 'BUILDING', request: 'old run', updated_at: '2026-11-01T00:00:00Z' }));
+  const before = snapshot(repo.dir);
+  const r = real(repo, ['migrate', '--list-blockers']);
+  assert.equal(r.code, 2, r.stdout);
+  assert.equal(r.out.outcome, 'MIGRATE_BLOCKERS');
+  const text = r.out.lines.join('\n');
+  assert.match(text, /^lock \.taskstate\/RUNLOCK \(modified \d+ min ago\): \{"owner":"s1","pid":42\}$/m);
+  assert.match(text, /^run r-1 BUILDING, last update \d+ days ago: old run$/m);
+  assert.deepEqual(snapshot(repo.dir), before);
+  const free = fixture();
+  const ok = real(free, ['migrate', '--list-blockers']);
+  assert.equal(ok.code, 0);
+  assert.deepEqual(ok.out.lines, ['nothing blocks migrate --apply']);
 });

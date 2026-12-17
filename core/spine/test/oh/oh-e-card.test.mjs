@@ -80,3 +80,37 @@ test('T-OH-E04 [REAL] a secret value in the request never reaches the tracked ca
   assert.ok(!text.includes(secret), text);
   assert.ok(!r.out.ledger_card.includes(secret.toLowerCase()), 'not in the file name either: ' + r.out.ledger_card);
 });
+
+test('T-OH-E05 [REAL] start reports DO_IT_RUN_ID and exports it into DO_IT_ENV_FILE when the host names one', () => {
+  const repo = mkRepo({ commit: true });
+  const envFile = path.join(tmp('dit-oh-envf-'), 'env.sh');
+  fs.writeFileSync(envFile, 'export DO_IT_SESSION_ENV=X\n');
+  const r = real(repo, ['start', '--request', 'x'], { DO_IT_ENV_FILE: envFile });
+  assert.equal(r.code, 0, r.stdout);
+  assert.deepEqual(r.out.env, { DO_IT_RUN_ID: r.out.run_id });
+  const sourced = cp.spawnSync('bash', ['-c', '. "$1"; printf %s "$DO_IT_RUN_ID"', 'x', envFile], { encoding: 'utf8' }).stdout;
+  assert.equal(sourced, r.out.run_id);
+  const plain = real(mkRepo({ commit: true }), ['start', '--request', 'y']);
+  assert.equal(plain.out.env_file, undefined);
+});
+
+// Interop with conclude-it: its ledger-card.mjs closes the stub found by x-do-it-run (DO_IT_RUN_ID). Point
+// DO_IT_CONCLUDE_CARD at that script to run this; skipped otherwise.
+test('T-OH-E06 [REAL] conclude-it ledger-card upgrade closes the stub this spine wrote', (t) => {
+  const script = process.env.DO_IT_CONCLUDE_CARD;
+  if (!script || !fs.existsSync(script)) return t.skip('IMPLEMENTED-NOT-VERIFIED: DO_IT_CONCLUDE_CARD not set');
+  const repo = mkRepo({ commit: true });
+  const r = real(repo, ['start', '--request', 'interop run'], { DO_IT_ALIAS: 'alias-t' });
+  const body = path.join(tmp('dit-oh-body-'), 'body.md');
+  fs.writeFileSync(body, '# interop run\n\nClosed by the interop test.\n');
+  const env = { ...repo.env, DO_IT_RUN_ID: r.out.run_id, CLAUDE_CODE_SESSION_ID: 'interop-not-the-stub' };
+  const c = cp.spawnSync(process.execPath, [script, 'upgrade', '--repo', repo.dir, '--status', 'concluded', '--body-file', body, '--alias', 'alias-t'], { env, encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stdout + c.stderr);
+  const cards = fs.readdirSync(path.join(repo.dir, '.agents/history/alias-t')).filter((f) => f.endsWith('.md'));
+  assert.deepEqual(cards, [path.basename(r.out.ledger_card)], 'the stub was upgraded in place, not duplicated');
+  const v = fm(r.out.ledger_card);
+  assert.equal(v['x-do-it-run'], r.out.run_id);
+  assert.equal(v['x-conclude-it-outcome'], 'concluded');
+  assert.notEqual(v.status, 'draft');
+  assert.deepEqual(lintPaths([r.out.ledger_card]).findings.filter((x) => x.level === 'error'), []);
+});
