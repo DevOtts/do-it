@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.4 — 2026-12-17
+A safety fix for reconcile, and the deploy-it setup interview.
+
+- Reconcile workspace boundary: `scripts/reconcile.mjs` (the `reconcile` preset) treats `--root` as the boundary. A root that is `/`, the home directory or an ancestor of it, or a non-repo folder holding several workspaces is refused (exit 2, `ROOT_TOO_WIDE`) unless `--allow-wide`. `scan` records `workspace_root` and returns the repo list; worktrees and rows outside the root are foreign (planned as review, skipped at apply as `SKIPPED_OUTSIDE_WORKSPACE`); plan and apply refuse a state without `workspace_root`. The reconciler persona shows the root and repo list before plan. Tests RB-01..07.
+- reconcile-it 1.1.1 brings the same boundary to `/do-it:reconcile`.
+- deploy-it 1.2.0: first-run setup (discover, one batched interview, `.do-it/deploy/adapter.json` + OKF `profile.md`, verify-only dry run; nothing deploys during setup).
+- Pins: deploy-it 1.2.0, reconcile-it 1.1.1 (marketplace refs `v1.2.0`, `v1.1.1`).
+
 ## 1.1.3 — 2026-12-17
 deploy-it and reconcile-it join the family as full dependencies.
 

@@ -3,7 +3,7 @@
   "marketplace": "devotts",
   "self": {
     "name": "do-it",
-    "version": "1.1.3"
+    "version": "1.1.4"
   },
   "companions": [
     {
@@ -57,7 +57,7 @@
     {
       "name": "deploy-it",
       "repo": "DevOtts/deploy-it",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "required": true,
       "status": "published",
       "skill_dir": "plugins/deploy-it"
@@ -65,7 +65,7 @@
     {
       "name": "reconcile-it",
       "repo": "DevOtts/reconcile-it",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "required": true,
       "status": "published",
       "skill_dir": "plugins/reconcile-it"
