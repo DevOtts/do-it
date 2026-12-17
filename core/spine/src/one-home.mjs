@@ -218,8 +218,10 @@ function ohLedgerStep(base, dry, wanted, env) {
   const cmd = 'conclude-it ledger convert --root ' + base;
   if (!needs) return { state: 'none', note: 'no INDEX.md to convert' };
   if (!wanted) return { state: 'pending', run: cmd };
+  // a dry run never starts another tool: "writes nothing" must not depend on that tool honouring a flag
+  if (dry) return { state: 'pending', run: cmd, note: 'dry run: not started' };
   const script = env.DO_IT_CONCLUDE_CLI;
-  const argv = ['ledger', 'convert', '--root', base, ...(dry ? ['--dry-run'] : [])];
+  const argv = ['ledger', 'convert', '--root', base];
   const r = script ? cp.spawnSync(process.execPath, [script, ...argv], { encoding: 'utf8', env })
     : cp.spawnSync('conclude-it', argv, { encoding: 'utf8', env });
   if (r.error && r.error.code === 'ENOENT') return { state: 'pending', run: cmd, note: 'no conclude-it command found (set DO_IT_CONCLUDE_CLI to its script)' };

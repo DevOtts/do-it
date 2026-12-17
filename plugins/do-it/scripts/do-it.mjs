@@ -18,7 +18,7 @@ const EMBEDDED_SCHEMAS = {"answers.schema.json":{"$id":"do-it-answers/1","title"
 
 
 
-const DO_IT_PATHS_VERSION = '1.0.0';
+const DO_IT_PATHS_VERSION = '1.1.0';
 const DO_IT_STAGES = ['prompt', 'plan', 'build', 'review', 'deploy', 'conclude', 'reconcile'];
 
 // stage -> kind -> { sub: path under home, legacy: old folder names (priority order), readOnly: legacy names never written }
@@ -40,9 +40,12 @@ const DO_IT_LAYOUT = {
   reconcile: { '': { sub: 'reconcile', legacy: [] } },
 };
 
-// Entries another writer keeps inside a stage folder. They do not make that folder "in use" for the stage owner
-// (the spine writes plan/READINESS.json; an old `doctor --migrate` copied .plan-it into plan/plan-it).
-const DO_IT_FOREIGN_ENTRIES = { plan: ['READINESS.json', 'plan-it'] };
+// Stage folders other writers share: only these entries (the stage owner's own files) make the new folder "in use".
+// The spine keeps READINESS.json, DECISIONS.md, reviews/ and more in plan/, which must not pull plan-it off .plan-it/.
+// A stage without an entry here: any entry counts.
+const DO_IT_OWNED_ENTRIES = {
+  plan: { names: ['state.json', 'SHARED-CONTEXT.md', 'SQUAD-BRIEF.md', 'brand.json', 'archive', 'done', 'steps'], suffixes: ['.state.json'] },
+};
 
 function dipRealpath(p) {
   try { return fs.realpathSync(p); } catch { return path.resolve(p); }
@@ -138,11 +141,12 @@ function dipIsDir(p) {
   try { return fs.statSync(p).isDirectory(); } catch { return false; }
 }
 
-// A stage folder is in use when it holds at least one entry the stage owner wrote (see DO_IT_FOREIGN_ENTRIES).
+// A stage folder is in use when it holds at least one entry the stage owner wrote (see DO_IT_OWNED_ENTRIES).
 function dipInUse(dir, stage) {
   if (!dipIsDir(dir)) return false;
-  const foreign = DO_IT_FOREIGN_ENTRIES[stage] || [];
-  try { return fs.readdirSync(dir).some((n) => !foreign.includes(n)); } catch { return false; }
+  const own = DO_IT_OWNED_ENTRIES[stage];
+  const mine = (n) => !own || own.names.includes(n) || own.suffixes.some((s) => n.endsWith(s));
+  try { return fs.readdirSync(dir).some(mine); } catch { return false; }
 }
 
 // CONTRACT 5: the ONE folder readers and writers use, decided per stage folder, never per file.
@@ -758,11 +762,15 @@ function makeCtx(opts) {
   const git = info.cwdGit;
   const home = doItHome({ cwd, env });
   const root = env.DO_IT_HOME ? home : (info.git ? info.git.main : info.project);
+  // the checkout that holds the project's home: the working directory's own checkout when it belongs to the
+  // project's repository (equal to repo when no DO_IT_PROJECT_DIR is set), else the project's checkout
+  const projectRepo = info.git ? (git && git.main === info.git.main ? git.top : info.git.top) : info.project;
   return {
     cwd,
     env,
     git,
     repo: git ? git.top : cwd,
+    projectRepo,
     root,
     home,
     userHome: env.HOME || os.homedir(),
@@ -4272,7 +4280,7 @@ function cmdInit(ctx, args) {
   const envExample = path.join(ctx.home, '.env.example');
   if (!fs.existsSync(envExample) && writeIfDifferent(envExample, ENV_EXAMPLE_TEXT)) changed.push(envExample);
 
-  const ignoreFile = path.join(ctx.repo, '.gitignore');
+  const ignoreFile = path.join(ctx.projectRepo || ctx.repo, '.gitignore');
   let ignoreText = '';
   try { ignoreText = readText(ignoreFile); } catch { /* absent */ }
   const present = new Set(ignoreText.split(/\r?\n/).map((l) => l.trim()));
@@ -5021,8 +5029,10 @@ function ohLedgerStep(base, dry, wanted, env) {
   const cmd = 'conclude-it ledger convert --root ' + base;
   if (!needs) return { state: 'none', note: 'no INDEX.md to convert' };
   if (!wanted) return { state: 'pending', run: cmd };
+  // a dry run never starts another tool: "writes nothing" must not depend on that tool honouring a flag
+  if (dry) return { state: 'pending', run: cmd, note: 'dry run: not started' };
   const script = env.DO_IT_CONCLUDE_CLI;
-  const argv = ['ledger', 'convert', '--root', base, ...(dry ? ['--dry-run'] : [])];
+  const argv = ['ledger', 'convert', '--root', base];
   const r = script ? cp.spawnSync(process.execPath, [script, ...argv], { encoding: 'utf8', env })
     : cp.spawnSync('conclude-it', argv, { encoding: 'utf8', env });
   if (r.error && r.error.code === 'ENOENT') return { state: 'pending', run: cmd, note: 'no conclude-it command found (set DO_IT_CONCLUDE_CLI to its script)' };
@@ -6414,8 +6424,8 @@ function runCardWrite(ctx, state, sessionId) {
     const alias = runCardSlug(ctx.env.DO_IT_ALIAS || RUN_CARD_DEFAULT_ALIAS, 60);
     const date = runCardLocalDate(state.created_at || ctx.now());
     const suffix = state.run_id.split('-').pop();
-    const name = runCardSlug(state.request, 48) + '-' + suffix;
-    const request = String(state.request || '');
+    const request = redactText(String(state.request || ''));
+    const name = runCardSlug(request, 48) + '-' + suffix;
     const oneLine = request.replace(/\s+/g, ' ').trim();
     const ledger = ledgerDir({ cwd: ctx.cwd, env: ctx.env });
     const card = path.join(ledger, alias, date + '--' + name + '.md');
@@ -6434,7 +6444,8 @@ function runCardWrite(ctx, state, sessionId) {
       request,
       preset: state.preset,
     });
-    const created = writeFileOnce(card, Buffer.from(text, 'utf8'));
+    // the card is tracked in git: secret values (from .secrets/ and declared names) never reach it
+    const created = writeFileOnce(card, Buffer.from(redactText(text), 'utf8'));
     return created ? { card } : { card, existed: true };
   } catch (e) {
     return { error: String(e && e.message ? e.message : e) };

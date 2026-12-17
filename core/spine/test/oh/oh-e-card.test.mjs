@@ -68,3 +68,15 @@ test('T-OH-E03 an existing card is never overwritten; DO_IT_LEDGER_CARD=0 writes
   assert.equal(s.out.outcome, 'STARTED');
   assert.ok(s.out.ledger_card_error);
 });
+
+test('T-OH-E04 [REAL] a secret value in the request never reaches the tracked card', () => {
+  const repo = mkRepo({ commit: true });
+  const secret = 'sk-live-0123456789abcdefSECRET';
+  fs.mkdirSync(path.join(repo.dir, '.secrets'));
+  fs.writeFileSync(path.join(repo.dir, '.secrets', 'API_KEY'), secret + '\n');
+  const r = real(repo, ['start', '--request', 'rotate key ' + secret + ' today']);
+  assert.equal(r.code, 0, r.stdout);
+  const text = fs.readFileSync(r.out.ledger_card, 'utf8');
+  assert.ok(!text.includes(secret), text);
+  assert.ok(!r.out.ledger_card.includes(secret.toLowerCase()), 'not in the file name either: ' + r.out.ledger_card);
+});

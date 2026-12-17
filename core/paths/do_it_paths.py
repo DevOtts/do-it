@@ -7,7 +7,7 @@ Python >= 3.9, standard library only, no writes except ensure_dir. Names no host
 import os
 import subprocess
 
-DO_IT_PATHS_VERSION = "1.0.0"
+DO_IT_PATHS_VERSION = "1.1.0"
 DO_IT_STAGES = ["prompt", "plan", "build", "review", "deploy", "conclude", "reconcile"]
 
 DO_IT_LAYOUT = {
@@ -27,7 +27,9 @@ DO_IT_LAYOUT = {
     "reconcile": {"": {"sub": "reconcile", "legacy": []}},
 }
 
-DO_IT_FOREIGN_ENTRIES = {"plan": ["READINESS.json", "plan-it"]}
+DO_IT_OWNED_ENTRIES = {
+    "plan": {"names": ["state.json", "SHARED-CONTEXT.md", "SQUAD-BRIEF.md", "brand.json", "archive", "done", "steps"], "suffixes": [".state.json"]},
+}
 
 
 def _realpath(p):
@@ -133,9 +135,13 @@ def legacy_dirs(stage, cwd=None, env=None, kind=None, project=None):
 def _in_use(d, stage):
     if not os.path.isdir(d):
         return False
-    foreign = DO_IT_FOREIGN_ENTRIES.get(stage, [])
+    own = DO_IT_OWNED_ENTRIES.get(stage)
+
+    def mine(n):
+        return own is None or n in own["names"] or any(n.endswith(s) for s in own["suffixes"])
+
     try:
-        return any(n not in foreign for n in os.listdir(d))
+        return any(mine(n) for n in os.listdir(d))
     except OSError:
         return False
 

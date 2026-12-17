@@ -13,17 +13,19 @@ const FX = path.join(ROOT, 'tests', 'catalog', 'okf-fixtures');
 const LINT = path.join(ROOT, 'scripts', 'okf-lint.mjs');
 const run = (...a) => cp.spawnSync(process.execPath, [LINT, ...a], { encoding: 'utf8' });
 
-test('T-OKF-01 good bundle passes with 0 errors; a plain README only warns; --strict turns the warning into exit 1', () => {
+test('T-OKF-01 good bundle passes; a README in a walked folder only warns; passed as a file it is an error; --strict fails on warnings', () => {
   const r = run(path.join(FX, 'good', 'bundle'), '--json');
   assert.equal(r.status, 0, r.stdout);
   const j = JSON.parse(r.stdout);
-  assert.equal(j.files, 5);
+  assert.equal(j.files, 6);
   assert.equal(j.errors, 0);
-  assert.equal(j.warnings, 0);
-  const readme = run(path.join(FX, 'good', 'README.md'));
-  assert.equal(readme.status, 0);
-  assert.match(readme.stdout, /WARN .*NOT_A_CONCEPT/);
-  assert.equal(run(path.join(FX, 'good', 'README.md'), '--strict').status, 1);
+  assert.deepEqual(j.findings.map((x) => [path.basename(x.file), x.level, x.code]), [['README.md', 'warning', 'NOT_A_CONCEPT']]);
+  assert.equal(run(path.join(FX, 'good', 'bundle'), '--strict').status, 1);
+  const readme = run(path.join(FX, 'good', 'bundle', 'README.md'));
+  assert.equal(readme.status, 1);
+  assert.match(readme.stdout, /ERROR .*NOT_A_CONCEPT/);
+  const card = run(path.join(FX, 'good', 'bundle', 'cards', '2026-12-17--paths.md'), '--strict');
+  assert.equal(card.status, 0, card.stdout);
   assert.equal(run('--bogus').status, 2);
 });
 

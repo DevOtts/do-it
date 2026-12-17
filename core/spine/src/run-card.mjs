@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { ledgerDir } from '../../paths/do-it-paths.mjs';
 import { writeFileOnce } from './fs-atomic.mjs';
+import { redactText } from './redact.mjs';
 import { DO_IT_VERSION } from './version.mjs';
 
 // one-home CONTRACT 8: when a run starts, the spine writes a stub Session Card into the session-history ledger
@@ -67,8 +68,8 @@ export function runCardWrite(ctx, state, sessionId) {
     const alias = runCardSlug(ctx.env.DO_IT_ALIAS || RUN_CARD_DEFAULT_ALIAS, 60);
     const date = runCardLocalDate(state.created_at || ctx.now());
     const suffix = state.run_id.split('-').pop();
-    const name = runCardSlug(state.request, 48) + '-' + suffix;
-    const request = String(state.request || '');
+    const request = redactText(String(state.request || ''));
+    const name = runCardSlug(request, 48) + '-' + suffix;
     const oneLine = request.replace(/\s+/g, ' ').trim();
     const ledger = ledgerDir({ cwd: ctx.cwd, env: ctx.env });
     const card = path.join(ledger, alias, date + '--' + name + '.md');
@@ -87,7 +88,8 @@ export function runCardWrite(ctx, state, sessionId) {
       request,
       preset: state.preset,
     });
-    const created = writeFileOnce(card, Buffer.from(text, 'utf8'));
+    // the card is tracked in git: secret values (from .secrets/ and declared names) never reach it
+    const created = writeFileOnce(card, Buffer.from(redactText(text), 'utf8'));
     return created ? { card } : { card, existed: true };
   } catch (e) {
     return { error: String(e && e.message ? e.message : e) };
