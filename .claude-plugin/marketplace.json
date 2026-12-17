@@ -9,7 +9,7 @@
     {
       "name": "do-it",
       "source": "./plugins/do-it",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "description": "One conductor for the whole *-it lifecycle.",
       "author": {
         "name": "DevOtts",
@@ -83,6 +83,22 @@
       "license": "MIT"
     },
     {
+      "name": "deploy-it",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/deploy-it.git",
+        "path": "plugins/deploy-it",
+        "ref": "v1.1.0"
+      },
+      "version": "1.1.0",
+      "author": {
+        "name": "DevOtts",
+        "url": "https://github.com/DevOtts"
+      },
+      "homepage": "https://github.com/DevOtts/deploy-it",
+      "license": "MIT"
+    },
+    {
       "name": "conclude-it",
       "source": {
         "source": "git-subdir",
@@ -96,6 +112,22 @@
         "url": "https://github.com/DevOtts"
       },
       "homepage": "https://github.com/DevOtts/conclude-it",
+      "license": "MIT"
+    },
+    {
+      "name": "reconcile-it",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/reconcile-it.git",
+        "path": "plugins/reconcile-it",
+        "ref": "v1.1.0"
+      },
+      "version": "1.1.0",
+      "author": {
+        "name": "DevOtts",
+        "url": "https://github.com/DevOtts"
+      },
+      "homepage": "https://github.com/DevOtts/reconcile-it",
       "license": "MIT"
     },
     {

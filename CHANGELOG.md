@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.3 — 2026-12-17
+deploy-it and reconcile-it join the family as full dependencies.
+
+- deploy-it 1.1.0 and reconcile-it 1.1.0 are now public and listed in the devotts marketplace (git-subdir sources, refs `v1.1.0`). They are `required` in `companions.json` and in the plugin's `dependencies`, so installing `do-it@devotts` brings all seven stages (T-R2-04, T-R2-11).
+- `/do-it:deploy` and `/do-it:reconcile` fall back to `/plugin install <name>@devotts`, like the other stages; the private-repo instructions from 1.1.2 are gone (T-SE-03).
+- Both companions ship the same SessionStart menu hook as the others, so while do-it is enabled their own commands hide and each stage shows once as `/do-it:<stage>`.
+- README: the family table links both repositories; the install note lists seven dependencies.
+
 ## 1.1.2 — 2026-12-17
 Short stage commands, an unambiguous hand-off, and F1.
 
