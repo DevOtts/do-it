@@ -1,6 +1,6 @@
 {
   "host": "claude-code",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "display": "Claude Code",
   "level": "native",
   "note": "plugin, `dependencies`, hooks, native question tool",
