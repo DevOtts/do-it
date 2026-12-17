@@ -13,6 +13,7 @@ import { cmdInit } from './init.mjs';
 import { adoptsUnattributed, renderBoard, readFinishLine, rowsForRun } from './finish-line.mjs';
 import { cmdMeter } from './meter.mjs';
 import { cmdNext, gateRoute } from './next.mjs';
+import { cmdOneHomeMigrate } from './one-home.mjs';
 import { gateBuild } from './readiness.mjs';
 import { cmdPack, openPackQuestions, packAppend } from './pack.mjs';
 import { cmdPark } from './park.mjs';
@@ -29,8 +30,8 @@ import { advanceRunStatus, cleanReason, loadState, newRunId, newState, runDir, s
 import { gateVerify } from './verify.mjs';
 import { DO_IT_VERSION } from './version.mjs';
 
-export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over']);
-export const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor'];
+export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'apply', 'no-links', 'ledger']);
+export const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor', 'migrate'];
 
 export function parseArgs(argv) {
   const out = { positionals: [], flags: {}, sets: [] };
@@ -89,6 +90,7 @@ export function dispatch(ctx, args) {
     case 'resume': return cmdResume(ctx, args);
     case 'park': return cmdPark(ctx, args);
     case 'pack': return cmdPack(ctx, args);
+    case 'migrate': return cmdOneHomeMigrate(ctx, args);
     default:
       throw fail('USAGE', 1, { message: 'unknown command', commands: COMMANDS });
   }
