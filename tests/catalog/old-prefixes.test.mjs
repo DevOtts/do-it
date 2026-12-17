@@ -15,7 +15,6 @@ const ALLOW = new Map([
   ['core/paths/do_it_paths.py', 'the resolver legacy table (Python port)'],
   ['core/paths/vectors.json', 'legacy fixtures of the golden vectors'],
   ['plugins/do-it/lib/do-it-paths.mjs', 'mirror of the resolver'],
-  ['core/spine/src/migrate.mjs', 'the older copy-only doctor --migrate'],
   ['core/spine/src/one-home.mjs', 'do-it migrate'],
   ['core/spine/do-it.mjs', 'bundle of the two above'],
   ['plugins/do-it/scripts/do-it.mjs', 'mirror of the bundle'],
