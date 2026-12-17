@@ -173,7 +173,7 @@ x-<plugin>-<name>: ...                  # every family-specific key
 | build-it | 4.4.0 | `.taskstate/` → `build/state`, reports → `build/reports` (JS + Python hooks via `do_it_paths.py`); RUNLOCK either-location rule; OKF on reports |
 | review-it | 2.4.0 | `.review-it/` → `review/state`; reads build state/reports via resolver; OKF on reports |
 | conclude-it | 2.4.0 | `.conclude-it/` → `conclude/`; ledger OKF cards, `index.md`/`log.md`, INDEX conversion, closes do-it stub cards; sweep paths |
-| prompt-it | 1.2.0 | reads every stage via `resolveRead`; ledger `index.md` fallback `INDEX.md` |
+| prompt-it | 1.2.0 | reads every stage via `stageDirActive`; ledger `index.md` fallback `INDEX.md` |
 | deploy-it | 1.2.x | adopt the vendored module (1.2.0 has its own resolver; replace in 1.2.1 if needed) |
 | reconcile-it | 1.1.x | adopt module for its state path (behaviour unchanged) |
 | doc-it | 0.2.0 | `doc-it check okf` (same rules as okf-lint) |
