@@ -24,9 +24,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/prompt-it.git",
         "path": "plugins/prompt-it",
-        "ref": "v1.1.1"
+        "ref": "v1.2.0"
       },
-      "version": "1.1.1",
+      "version": "1.2.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -40,9 +40,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/plan-it.git",
         "path": "plugins/plan-it",
-        "ref": "v5.4.0"
+        "ref": "v5.5.0"
       },
-      "version": "5.4.0",
+      "version": "5.5.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -56,9 +56,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/build-it.git",
         "path": "plugins/build-it",
-        "ref": "v4.3.1"
+        "ref": "v4.4.0"
       },
-      "version": "4.3.1",
+      "version": "4.4.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -72,9 +72,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/review-it.git",
         "path": "plugins/review-it",
-        "ref": "v2.3.1"
+        "ref": "v2.4.0"
       },
-      "version": "2.3.1",
+      "version": "2.4.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -88,9 +88,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/deploy-it.git",
         "path": "plugins/deploy-it",
-        "ref": "v1.1.0"
+        "ref": "v1.3.0"
       },
-      "version": "1.1.0",
+      "version": "1.3.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -104,9 +104,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/conclude-it.git",
         "path": "plugins/conclude-it",
-        "ref": "v2.3.1"
+        "ref": "v2.4.0"
       },
-      "version": "2.3.1",
+      "version": "2.4.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -120,9 +120,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/reconcile-it.git",
         "path": "plugins/reconcile-it",
-        "ref": "v1.1.0"
+        "ref": "v1.1.1"
       },
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -136,9 +136,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/parallel-lifecycle.git",
         "path": "plugins/parallel-lifecycle",
-        "ref": "v1.0.0"
+        "ref": "v1.0.1"
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -152,9 +152,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/init-it.git",
         "path": "plugins/init-it",
-        "ref": "v0.1.0"
+        "ref": "v0.2.0"
       },
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -168,9 +168,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/doc-it.git",
         "path": "plugins/doc-it",
-        "ref": "v0.1.0"
+        "ref": "v0.2.0"
       },
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
