@@ -22,6 +22,7 @@ import { redactInit, redactValue } from './redact.mjs';
 import { cmdResume } from './resume.mjs';
 import { redactFlushEvents } from './secrets.mjs';
 import { route } from './router.mjs';
+import { runCardWrite } from './run-card.mjs';
 import { resolveSession } from './session.mjs';
 import { registerSessionRun } from './sessions.mjs';
 import { loadSettings } from './settings.mjs';
@@ -168,6 +169,10 @@ export function cmdStart(ctx, args) {
     appendEvent(ctx, runId, { event: 'route', stage: state.stage, host: state.host, verdict: routed.preset, detail: { rule: routed.rule, model_call: false } });
   }
   const out = { outcome: 'STARTED', exit: 0, run_id: runId, status: state.status, preset: state.preset, root: ctx.root, home: ctx.home };
+  // one-home CONTRACT 8: a draft Session Card in the ledger; conclude-it closes it. Never fails the start.
+  const card = runCardWrite(ctx, state, session.id);
+  if (card.card) out.ledger_card = card.card;
+  if (card.error) out.ledger_card_error = card.error;
   // the stop gate finds this run from any cwd the session stops in (CP-03 R3-S1-H7)
   const regErr = registerSessionRun(ctx, session.id, runId);
   if (regErr) out.session_registry_error = regErr;

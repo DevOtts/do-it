@@ -58,7 +58,7 @@ function parseFlow(src, line) {
       if (q === '"' && c === '"') return out;
       if (q === '"' && c === '\\') {
         const e = src[i++];
-        const map = { n: '\n', t: '\t', r: '\r', '"': '"', '\\': '\\', '/': '/', '0': '\0', ' ': ' ' };
+        const map = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', '"': '"', '\\': '\\', '/': '/', '0': '\0', ' ': ' ' };
         if (e === 'u') { out += String.fromCharCode(parseInt(src.slice(i, i + 4), 16)); i += 4; continue; }
         if (!(e in map)) throw new OkfYamlError('unknown escape \\' + e, line);
         out += map[e];
