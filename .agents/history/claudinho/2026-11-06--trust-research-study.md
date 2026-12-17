@@ -1,11 +1,13 @@
 ---
+type: Session Card
+title: "trust-research-study"
 session: trust-research-study
 alias: claudinho
 session_id: e326ea68-0a7a-4e84-acbe-f3d5eca903c1
 project: do-it
 cwd: /Users/macbook/Workspace/Devotts/do-it
 date: 2026-11-06
-status: done
+x-conclude-it-outcome: done
 tags: [plan-it, do-it-1.1, resumable-test-gates, doc-it, trust, host-agnostic]
 ---
 **Objective:** diagnose lost trust in do-it analyses (TRUST-PROPOSAL), then plan the next do-it version from do-it-next + harness-status-tracking + resumable-test-gates while the owner was away; owner approves at G4.
