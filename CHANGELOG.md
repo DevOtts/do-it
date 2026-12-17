@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 — 2026-12-17
+Stage entries and a quieter slash menu. Patch number because 1.2.0 is reserved for resumable test gates (RTG).
+
+- `/do-it:<stage>` entry skills: `prompt-it`, `plan-it`, `build-it`, `review-it`, `deploy-it`, `conclude-it` and `reconcile-it` each get a thin skill in `plugins/do-it/skills/<stage>/` that hands off to the companion skill, so a single stage can be called from the do-it namespace. It does not start a full run; it offers `/do-it:do-it` for the stages after it. T-SE-01/02 (`tests/plugin/stage-entries.test.mjs`) keep the set equal to the it-result stage enum.
+- Companion menus: prompt-it 1.1.1, plan-it 5.4.0, build-it 4.3.0, review-it 2.3.0 and conclude-it 2.3.0 ship a SessionStart hook that hides their lifecycle skill from the slash menu while do-it is installed and enabled (the `/do-it:<stage>` entry replaces it) and restores it when do-it is absent or disabled. Standalone installs keep their command. `IT_COMPANION_MENU=show|hide` overrides.
+- Marketplace: every sibling entry now uses a `git-subdir` source (`url`, `path: plugins/<name>`, `ref: v<version>`). The previous whole-repo `github` source made the host load only each sibling's root `SKILL.md`: plan-it's guard hook and the extra skills of build-it (iterate, launch, full-qa, chrome-cdp-control), review-it (pr-review, side-effects, deploy-verify) and conclude-it (session-debrief) were never loaded. T-R2-03 asserts the new shape.
+- Sibling pins: prompt-it 1.1.1, plan-it 5.4.0, build-it 4.3.0, review-it 2.3.0, conclude-it 2.3.0; the others are unchanged.
+- Also on main since 1.1.0 and included here: the resumable test gates plan package (PR #15) and its first delivered slices, W1 and S1 (PRs #27, #28; CP-01 PASS). RTG is not complete; it ships as 1.2.0.
+
 ## 1.1.0 — 2026-11-09
 Trust and fixes release (D7; resumable test gates ship separately as 1.2.0). Summary by epic first, then the detail.
 
