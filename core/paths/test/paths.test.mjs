@@ -1,5 +1,6 @@
 // one-home CONTRACT 4: the resolver's golden vectors pass on the JS module and on the Python port.
 import assert from 'node:assert/strict';
+import cp from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -14,10 +15,25 @@ const TMP = fs.realpathSync(process.env.TMPDIR || '/tmp');
 
 test('P-01 golden vectors: JS module and Python port agree with vectors.json', (t) => {
   const r = runVectors({ vectorsFile: path.join(PATHS, 'vectors.json'), js, pyDir: PATHS, tmp: TMP });
-  assert.ok(r.cases >= 14, 'cases: ' + r.cases);
+  assert.ok(r.cases >= 15, 'cases: ' + r.cases);
   assert.deepEqual(r.failures, []);
   if (r.python !== 'ok') t.diagnostic('IMPLEMENTED-NOT-VERIFIED: python3 missing, Python port not run');
   else assert.ok(r.results.filter((x) => x.impl === 'py').length > 50);
+});
+
+// The port promises Python 3.9+: run it on every other interpreter found (the system one is often 3.9).
+test('P-01b the Python port passes on every python3 interpreter present', (t) => {
+  const seen = new Set();
+  const found = ['python3', '/usr/bin/python3', '/opt/homebrew/bin/python3.9', '/usr/local/bin/python3.9'].map((p) => {
+    const r = cp.spawnSync(p, ['-c', 'import sys; print(sys.executable, "%d.%d" % sys.version_info[:2])'], { encoding: 'utf8' });
+    return r.status === 0 ? { bin: p, id: r.stdout.trim() } : null;
+  }).filter((x) => x && !seen.has(x.id) && seen.add(x.id));
+  if (!found.length) return t.skip('IMPLEMENTED-NOT-VERIFIED: no python3');
+  for (const p of found) {
+    const r = runVectors({ vectorsFile: path.join(PATHS, 'vectors.json'), js, pyDir: PATHS, python: p.bin, tmp: TMP });
+    assert.deepEqual(r.failures.filter((x) => x.impl === 'py'), [], p.id);
+    t.diagnostic('python ' + p.id + ': ' + r.results.filter((x) => x.impl === 'py').length + ' calls ok');
+  }
 });
 
 test('P-02 the module writes nothing except ensureDir', () => {

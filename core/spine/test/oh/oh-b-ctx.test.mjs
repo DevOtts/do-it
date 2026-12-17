@@ -19,6 +19,7 @@ test('T-OH-B01 without DO_IT_PROJECT_DIR the home equals the D7 rule (repo, work
     assert.equal(ctx.root, g ? g.main : cwd);
     assert.equal(ctx.home, path.join(g ? g.main : cwd, '.do-it'));
     assert.equal(ctx.repo, g ? g.top : cwd);
+    assert.equal(ctx.projectRepo, ctx.repo, 'no project variable: init writes .gitignore where it always did');
     assert.deepEqual(ctx.git, g);
   }
   const h = tmp('dit-oh-h-');
@@ -42,6 +43,8 @@ test('T-OH-B02 [REAL] DO_IT_PROJECT_DIR anchors the home; cwd and repo stay the 
   assert.equal(r.out.home, path.join(outer.dir, '.do-it'));
   assert.ok(fs.existsSync(path.join(outer.dir, '.do-it', 'settings.json')));
   assert.ok(!fs.existsSync(path.join(inner, '.do-it')));
+  assert.match(fs.readFileSync(path.join(outer.dir, '.gitignore'), 'utf8'), /^\.do-it\/runs\/$/m, 'the ignore lines go with the home');
+  assert.ok(!fs.existsSync(path.join(inner, '.gitignore')));
   const plain = real(outer, ['init'], {}, inner);
   assert.equal(plain.out.home, path.join(inner, '.do-it'), 'no project variable: the nested repo keeps its own home (D7)');
 });

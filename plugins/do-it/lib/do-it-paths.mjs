@@ -6,7 +6,7 @@ import cp from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const DO_IT_PATHS_VERSION = '1.0.0';
+export const DO_IT_PATHS_VERSION = '1.1.0';
 export const DO_IT_STAGES = ['prompt', 'plan', 'build', 'review', 'deploy', 'conclude', 'reconcile'];
 
 // stage -> kind -> { sub: path under home, legacy: old folder names (priority order), readOnly: legacy names never written }
@@ -28,9 +28,12 @@ export const DO_IT_LAYOUT = {
   reconcile: { '': { sub: 'reconcile', legacy: [] } },
 };
 
-// Entries another writer keeps inside a stage folder. They do not make that folder "in use" for the stage owner
-// (the spine writes plan/READINESS.json; an old `doctor --migrate` copied .plan-it into plan/plan-it).
-export const DO_IT_FOREIGN_ENTRIES = { plan: ['READINESS.json', 'plan-it'] };
+// Stage folders other writers share: only these entries (the stage owner's own files) make the new folder "in use".
+// The spine keeps READINESS.json, DECISIONS.md, reviews/ and more in plan/, which must not pull plan-it off .plan-it/.
+// A stage without an entry here: any entry counts.
+export const DO_IT_OWNED_ENTRIES = {
+  plan: { names: ['state.json', 'SHARED-CONTEXT.md', 'SQUAD-BRIEF.md', 'brand.json', 'archive', 'done', 'steps'], suffixes: ['.state.json'] },
+};
 
 function dipRealpath(p) {
   try { return fs.realpathSync(p); } catch { return path.resolve(p); }
@@ -126,11 +129,12 @@ function dipIsDir(p) {
   try { return fs.statSync(p).isDirectory(); } catch { return false; }
 }
 
-// A stage folder is in use when it holds at least one entry the stage owner wrote (see DO_IT_FOREIGN_ENTRIES).
+// A stage folder is in use when it holds at least one entry the stage owner wrote (see DO_IT_OWNED_ENTRIES).
 function dipInUse(dir, stage) {
   if (!dipIsDir(dir)) return false;
-  const foreign = DO_IT_FOREIGN_ENTRIES[stage] || [];
-  try { return fs.readdirSync(dir).some((n) => !foreign.includes(n)); } catch { return false; }
+  const own = DO_IT_OWNED_ENTRIES[stage];
+  const mine = (n) => !own || own.names.includes(n) || own.suffixes.some((s) => n.endsWith(s));
+  try { return fs.readdirSync(dir).some(mine); } catch { return false; }
 }
 
 // CONTRACT 5: the ONE folder readers and writers use, decided per stage folder, never per file.

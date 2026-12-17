@@ -36,3 +36,23 @@ test('T-OH-H02 a DO_IT_PROJECT_DIR already set is kept; no project folder writes
   const none = run({ CLAUDE_PROJECT_DIR: undefined, DO_IT_PROJECT_DIR: undefined });
   assert.equal(none.text, 'export DO_IT_SESSION_ENV=CLAUDE_CODE_SESSION_ID\n');
 });
+
+test('T-OH-H03 [REAL] both hooks hand CLAUDE_PROJECT_DIR to the spine as DO_IT_PROJECT_DIR (a value already set wins)', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dit-pdir-hk-')));
+  const rec = path.join(dir, 'rec.jsonl');
+  const stub = path.join(dir, 'spine.mjs');
+  fs.writeFileSync(stub, "import fs from 'node:fs'; fs.appendFileSync(process.env.REC, JSON.stringify({ args: process.argv.slice(2, 4), p: process.env.DO_IT_PROJECT_DIR || null }) + '\\n'); process.stdout.write('{}');\n");
+  const env = { ...process.env, DO_IT_SPINE: stub, REC: rec };
+  for (const k of Object.keys(env)) if (k === 'DO_IT_PROJECT_DIR' || k === 'CLAUDE_PROJECT_DIR') delete env[k];
+  const hooks = path.dirname(HOOK);
+  const fire = (name, extra) => cp.spawnSync(process.execPath, [path.join(hooks, name)], { cwd: dir, input: JSON.stringify({ cwd: dir, session_id: 's1', tool_name: 'Agent', tool_input: {} }), env: { ...env, ...extra }, encoding: 'utf8' });
+  fire('pretooluse-ceiling.mjs', { CLAUDE_PROJECT_DIR: '/proj' });
+  fire('stop-gate.mjs', { CLAUDE_PROJECT_DIR: '/proj' });
+  fire('pretooluse-ceiling.mjs', { CLAUDE_PROJECT_DIR: '/proj', DO_IT_PROJECT_DIR: '/mine' });
+  fire('pretooluse-ceiling.mjs', {});
+  const calls = fs.readFileSync(rec, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(calls.map((c) => [c.args.join(' '), c.p]), [['gate ceiling', '/proj'], ['gate stop', '/proj'], ['gate ceiling', '/mine'], ['gate ceiling', null]]);
+  const m = await import(path.join(hooks, '_spine.mjs'));
+  assert.equal(m.spineEnv({}).DO_IT_PROJECT_DIR, undefined);
+});

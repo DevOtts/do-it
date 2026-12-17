@@ -157,6 +157,10 @@
           "r/.plan-it/a.state.json": "{}",
           "r/.do-it/plan/READINESS.json": "{}",
           "r/.do-it/plan/plan-it/a.state.json": "{}",
+          "r/.do-it/plan/CHECKPOINT-INPUTS.json": "{}",
+          "r/.do-it/plan/DECISIONS.md": "x",
+          "r/.do-it/plan/READINESS.prev.bak.json": "{}",
+          "r/.do-it/plan/reviews/r1.json": "{}",
           "r/.deploy-it/adapter.json": "{}",
           "r/.do-it/conclude/setup.json": "{}"
         },
@@ -167,6 +171,24 @@
         { "fn": "stageDirActive", "stage": "plan", "cwd": "r", "expect": { "dir": "r/.plan-it", "legacy": true, "readOnly": [] } },
         { "fn": "stageDirActive", "stage": "deploy", "cwd": "r", "expect": { "dir": "r/.deploy-it", "legacy": true, "readOnly": [] } },
         { "fn": "stageDirActive", "stage": "conclude", "cwd": "r", "expect": { "dir": "r/.do-it/conclude", "legacy": false, "readOnly": [] } }
+      ]
+    },
+    {
+      "id": "V09b-plan-owner-files-make-the-new-folder-active",
+      "fixture": {
+        "repos": ["r", "s"],
+        "files": {
+          "r/.plan-it/a.state.json": "{}",
+          "r/.do-it/plan/READINESS.json": "{}",
+          "r/.do-it/plan/b.state.json": "{}",
+          "s/.plan-it/a.state.json": "{}",
+          "s/.do-it/plan/READINESS.json": "{}",
+          "s/.do-it/plan/archive/old.state.json": "{}"
+        }
+      },
+      "calls": [
+        { "fn": "stageDirActive", "stage": "plan", "cwd": "r", "expect": { "dir": "r/.do-it/plan", "legacy": false, "readOnly": [] } },
+        { "fn": "stageDirActive", "stage": "plan", "cwd": "s", "expect": { "dir": "s/.do-it/plan", "legacy": false, "readOnly": [] } }
       ]
     },
     {

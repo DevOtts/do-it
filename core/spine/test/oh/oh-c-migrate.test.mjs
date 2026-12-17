@@ -212,8 +212,9 @@ test('T-OH-C08 [REAL] --ledger runs the conclude-it converter when one is found;
   assert.match(fs.readFileSync(path.join(repo2.dir, '.agents/history/index.md'), 'utf8'), /^converted ledger convert --root /);
   const dry = fixture();
   const before = snapshot(dry.dir);
-  real(dry, ['migrate', '--dry-run', '--ledger'], { DO_IT_CONCLUDE_CLI: stub + '.missing' });
-  assert.deepEqual(snapshot(dry.dir), before);
+  const d = real(dry, ['migrate', '--dry-run', '--ledger'], { DO_IT_CONCLUDE_CLI: stub });
+  assert.match(d.out.lines.join('\n'), /ledger: run `conclude-it ledger convert --root .*` \(dry run: not started\)/);
+  assert.deepEqual(snapshot(dry.dir), before, 'the converter is not started by a dry run');
 });
 
 test('T-OH-C09 [REAL] a plain folder (no git) migrates by rename; --root picks the project from anywhere', () => {

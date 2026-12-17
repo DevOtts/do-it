@@ -3,6 +3,8 @@
 //   node scripts/okf-lint.mjs [paths...] [--json] [--strict]
 // A folder argument is a bundle root (its index.md may carry bundle metadata); folders are walked, skipping names
 // that start with '.' and node_modules, never following links. A file argument named index.md counts as a root index.
+// A file argument is claimed to be a concept: no frontmatter or no type is then an error (NOT_A_CONCEPT), while in a
+// walked folder it is only a warning (README.md, SKILL.md and the like are allowed there).
 // Exit 0 when there is no error (warnings allowed), 1 on an error (or a warning with --strict), 2 on bad usage.
 //
 // Errors: FM_NOT_AT_LINE_1, FM_UNTERMINATED, FM_PARSE, FM_DUPLICATE_KEY, FM_NOT_MAPPING, TYPE_EMPTY,
@@ -347,7 +349,9 @@ export function lintPaths(paths) {
     for (const [file, atRoot] of list) {
       files++;
       const text = fs.readFileSync(file, 'utf8');
-      for (const x of lintText(text, roleOf(file, atRoot))) findings.push({ file, ...x });
+      for (const x of lintText(text, roleOf(file, atRoot))) {
+        findings.push({ file, ...x, ...(x.code === 'NOT_A_CONCEPT' && !st.isDirectory() ? { level: 'error' } : {}) });
+      }
     }
   }
   const errors = findings.filter((x) => x.level === 'error').length;

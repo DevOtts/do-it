@@ -36,11 +36,15 @@ export function makeCtx(opts) {
   const git = info.cwdGit;
   const home = doItHome({ cwd, env });
   const root = env.DO_IT_HOME ? home : (info.git ? info.git.main : info.project);
+  // the checkout that holds the project's home: the working directory's own checkout when it belongs to the
+  // project's repository (equal to repo when no DO_IT_PROJECT_DIR is set), else the project's checkout
+  const projectRepo = info.git ? (git && git.main === info.git.main ? git.top : info.git.top) : info.project;
   return {
     cwd,
     env,
     git,
     repo: git ? git.top : cwd,
+    projectRepo,
     root,
     home,
     userHome: env.HOME || os.homedir(),
