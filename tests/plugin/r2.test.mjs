@@ -51,7 +51,7 @@ test('T-R2-03 marketplace entry shape', () => {
   const own = m.plugins.filter((p) => p.name === 'do-it');
   assert.equal(own.length, 1);
   assert.equal(own[0].source, './plugins/do-it');
-  assert.equal(own[0].version, '1.1.3');
+  assert.equal(own[0].version, '1.1.4');
   for (const p of m.plugins.filter((x) => x.name !== 'do-it')) {
     // git-subdir: the host installs only plugins/<name>, so the plugin's own hooks and every skill load
     // (a whole-repo github source loads the root SKILL.md only).
@@ -78,7 +78,7 @@ test('T-R2-05 pins are exact', () => {
   for (const c of companions) assert.match(c.version, /^[0-9]+\.[0-9]+\.[0-9]+$/, c.name);
   const released = companions.filter((c) => ['deploy-it', 'reconcile-it'].includes(c.name));
   assert.ok(released.length === 2 && released.every((c) => c.status === 'published'));
-  assert.deepEqual(Object.fromEntries(released.map((c) => [c.name, c.version])), { 'deploy-it': '1.1.0', 'reconcile-it': '1.1.0' });
+  assert.deepEqual(Object.fromEntries(released.map((c) => [c.name, c.version])), { 'deploy-it': '1.2.0', 'reconcile-it': '1.1.1' });
   for (const bad of ['^0.3.0', 'latest']) {
     const d = scratchRoot();
     const c = json('core/companions.json');
