@@ -1,12 +1,19 @@
 import { cmdInstall, cmdInstallCompanions } from './install.mjs';
-import { cmdMigrate } from './migrate.mjs';
 import { doctorSecrets } from './secrets.mjs';
 import { GATES_STAGES, gatesStage, loadSettings } from './settings.mjs';
 import { DO_IT_VERSION } from './version.mjs';
 export function cmdDoctor(ctx, args) {
   const f = args.flags;
   if (f.install) return typeof f.host === 'string' ? cmdInstallCompanions(ctx, args) : cmdInstall(ctx, args);
-  if (f.migrate) return cmdMigrate(ctx);
+  // Amendment 9: the old copy-only migration (D12) is retired. It copies nothing and points at the command that moves.
+  if (f.migrate) {
+    return {
+      outcome: 'MIGRATE_RETIRED',
+      exit: 2,
+      message: 'doctor --migrate is retired and copies nothing. Use `do-it migrate` (dry run: prints every move) and then `do-it migrate --apply`.',
+      use: 'do-it migrate',
+    };
+  }
   if (f.secrets) return doctorSecrets(ctx, args);
   const loaded = loadSettings(ctx, args.sets);
   const settings = {};

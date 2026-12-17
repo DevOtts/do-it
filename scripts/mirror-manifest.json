@@ -5,6 +5,8 @@
     { "src": "hosts/claude-code/plugin/.claude-plugin/plugin.json", "dst": "plugins/do-it/.claude-plugin/plugin.json", "kind": "file" },
     { "src": "core/spine/do-it.mjs", "dst": "plugins/do-it/scripts/do-it.mjs", "kind": "file" },
     { "src": "core/companions.json", "dst": "plugins/do-it/companions.json", "kind": "file" },
+    { "src": "core/paths/do-it-paths.mjs", "dst": "plugins/do-it/lib/do-it-paths.mjs", "kind": "file" },
+    { "src": "scripts/okf-lint.mjs", "dst": "plugins/do-it/scripts/okf-lint.mjs", "kind": "file" },
     { "src": "core/personas", "dst": "plugins/do-it/personas", "kind": "dir" },
     { "src": "core/pipelines", "dst": "plugins/do-it/pipelines", "kind": "dir" },
     { "src": "hosts/claude-code/hooks", "dst": "plugins/do-it/hooks", "kind": "dir" },

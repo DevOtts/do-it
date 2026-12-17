@@ -53,7 +53,7 @@ export function cmdInit(ctx, args) {
   const envExample = path.join(ctx.home, '.env.example');
   if (!fs.existsSync(envExample) && writeIfDifferent(envExample, ENV_EXAMPLE_TEXT)) changed.push(envExample);
 
-  const ignoreFile = path.join(ctx.repo, '.gitignore');
+  const ignoreFile = path.join(ctx.projectRepo || ctx.repo, '.gitignore');
   let ignoreText = '';
   try { ignoreText = readText(ignoreFile); } catch { /* absent */ }
   const present = new Set(ignoreText.split(/\r?\n/).map((l) => l.trim()));
