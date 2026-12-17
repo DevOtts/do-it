@@ -78,7 +78,7 @@ test('T-R2-05 pins are exact', () => {
   for (const c of companions) assert.match(c.version, /^[0-9]+\.[0-9]+\.[0-9]+$/, c.name);
   const released = companions.filter((c) => ['deploy-it', 'reconcile-it'].includes(c.name));
   assert.ok(released.length === 2 && released.every((c) => c.status === 'published'));
-  assert.deepEqual(Object.fromEntries(released.map((c) => [c.name, c.version])), { 'deploy-it': '1.1.0', 'reconcile-it': '1.1.0' });
+  assert.deepEqual(Object.fromEntries(released.map((c) => [c.name, c.version])), { 'deploy-it': '1.3.0', 'reconcile-it': '1.1.1' });
   for (const bad of ['^0.3.0', 'latest']) {
     const d = scratchRoot();
     const c = json('core/companions.json');
