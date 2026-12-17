@@ -66,6 +66,20 @@ In the morning you read one table. Each row says VERIFIED with the evidence file
 
 Installing `do-it@devotts` installs the family through `dependencies`: prompt-it, plan-it, build-it, review-it and conclude-it. We checked this on a real Claude Code install and the host resolved all five.
 
+`/do-it:do-it` runs the whole lifecycle. To run one stage alone, use its short command; each hands off to the companion's own skill (`plan-it:plan-it` and so on) and does not start a full run:
+
+| Command | Stage |
+|---|---|
+| `/do-it:prompt` | prompt-it |
+| `/do-it:plan` | plan-it |
+| `/do-it:build` | build-it |
+| `/do-it:review` | review-it |
+| `/do-it:deploy` | deploy-it (optional companion, installed from its own marketplace) |
+| `/do-it:conclude` | conclude-it |
+| `/do-it:reconcile` | reconcile-it (optional companion, installed from its own marketplace) |
+
+While do-it is enabled, prompt-it, plan-it, build-it, review-it and conclude-it hide their own lifecycle command from the slash menu, so each stage shows once; build-it, review-it and conclude-it also hide their helper skills. `IT_COMPANION_MENU=show` brings them back.
+
 ### Codex
 
 ```bash
@@ -254,14 +268,14 @@ do-it/
 | [review-it](https://github.com/DevOtts/review-it) | reviews diffs and verifies deploys |
 | deploy-it | an adapter contract, run through the deploy stage |
 | [conclude-it](https://github.com/DevOtts/conclude-it) | closes the session and archives |
-| reconcile-it | scan, plan, apply with approval (built into do-it) |
+| reconcile-it | scan, plan, apply with approval (the `reconcile` preset runs it inside do-it; `/do-it:reconcile` needs the optional reconcile-it companion) |
 | [parallel-lifecycle](https://github.com/DevOtts/parallel-lifecycle) | worktree isolation for parallel slices |
 | [doc-it](https://github.com/DevOtts/doc-it) (optional) | documentation rules and checks: source tiers, archive closeout, expiry, stale checkout |
 | [init-it](https://github.com/DevOtts/init-it) (optional) | registers a session against an implementation |
 
 ## Status
 
-Version 1.1.1. The first stable release was 1.0.0.
+Version 1.1.2. The first stable release was 1.0.0.
 
 In it: the spine and its commands, five presets, ten personas, the token meter, the owner pack with three renderers, the review-loop convergence controller, adapters for Claude Code, Codex, OpenCode and Engine, the plugin and marketplace, the review-it checkpoint policy enforced from `READINESS.json` at the finish line, and the fixtures that back the claims above.
 

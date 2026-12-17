@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2 — 2026-12-17
+Short stage commands, an unambiguous hand-off, and F1.
+
+- Short names: the stage entries are now `/do-it:prompt`, `/do-it:plan`, `/do-it:build`, `/do-it:review`, `/do-it:deploy`, `/do-it:conclude` and `/do-it:reconcile` (folders `plugins/do-it/skills/<short>/`). The 1.1.1 names (`/do-it:plan-it` and the rest) are gone, with no aliases. T-SE-01 maps each short name to its it-result stage.
+- Qualified hand-off: each entry invokes only the fully qualified companion skill `<stage>:<stage>` (for example `plan-it:plan-it`) and never the bare name. In a real run `/do-it:prompt-it` also tried bare `prompt-it`, which matched user and claude.ai skills of the same name and was refused as ambiguous. T-SE-02 asserts the qualified form.
+- Install fallback: when the companion is missing, the entry names a command that installs the qualified skill: `/plugin install <name>@devotts` for the required companions; for deploy-it and reconcile-it, which are optional and not in the devotts marketplace, their own marketplace (`/plugin marketplace add DevOtts/deploy-it`, `/plugin install deploy-it@devotts-deploy-it`; `DevOtts/reconcile-it`, `reconcile-it@reconcile-it`; both repositories are private). The old text offered `do-it doctor --install`, which without `--host` installs only the `do-it` command (T-SE-03).
+- F1 (known since 1.1.0): the plugin now ships `companions.json` (mirror pair from `core/companions.json`). The spine looks for it next to its own folder, so `doctor --install --host <host>` failed with `INSTALL_NO_COMPANIONS` from every installed copy. T-F1-01..03 run it from a plugin-only copy with a scratch HOME and cwd, and go red without the file. `SKILL.md` now says `doctor --install` needs `--host` to install companions.
+- Quieter menu: build-it 4.3.1, review-it 2.3.1 and conclude-it 2.3.1 extend their SessionStart hook to the helper skills (build-it: iterate, launch, full-qa, chrome-cdp-control; review-it: pr-review, side-effects, deploy-verify; conclude-it: session-debrief), hidden while do-it is enabled.
+- Sibling pins: build-it 4.3.1, review-it 2.3.1, conclude-it 2.3.1 (marketplace refs `v4.3.1`, `v2.3.1`, `v2.3.1`); prompt-it 1.1.1, plan-it 5.4.0 and the others unchanged.
+
 ## 1.1.1 — 2026-12-17
 Stage entries and a quieter slash menu. Patch number because 1.2.0 is reserved for resumable test gates (RTG).
 
