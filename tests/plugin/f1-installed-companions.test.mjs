@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const REQUIRED = ['prompt-it', 'plan-it', 'build-it', 'review-it', 'conclude-it'];
+const REQUIRED = ['prompt-it', 'plan-it', 'build-it', 'review-it', 'conclude-it', 'deploy-it', 'reconcile-it'];
 
 const pluginOnly = () => {
   const d = mkdtempSync(join(tmpdir(), 'f1-'));
@@ -42,7 +42,7 @@ for (const host of ['claude-code', 'codex']) {
       assert.doesNotMatch(r.stdout + r.stderr, /INSTALL_NO_COMPANIONS/);
       const lines = r.stdout.split('\n').filter((l) => l.startsWith('npx skills add'));
       assert.deepEqual(lines, REQUIRED.map((n) => `npx skills add DevOtts/${n} -a ${host}`));
-      for (const n of ['deploy-it', 'reconcile-it']) assert.match(r.stdout, new RegExp(`^optional: npx skills add DevOtts/${n} -a ${host}`, 'm'));
+      for (const n of ['parallel-lifecycle']) assert.match(r.stdout, new RegExp(`^optional: npx skills add DevOtts/${n} -a ${host}`, 'm'));
       assert.deepEqual(readdirSync(x.cwd).filter((f) => f !== '.do-it'), []);
       assert.deepEqual(readdirSync(x.home), []);
     } finally {
