@@ -154,7 +154,7 @@ Every stage of the family keeps its files in one `.do-it/` folder at the project
 - `.do-it/deploy/`, `.do-it/conclude/` and `.do-it/reconcile/` for the other stages (were `.deploy-it/` and `.conclude-it/`)
 - `.agents/history/` stays where it is: the session-history ledger, an OKF bundle with `index.md` and `log.md`
 
-`DO_IT_HOME` moves the whole home elsewhere. `DO_IT_PROJECT_DIR` names the project folder; the Claude Code adapter sets it, so a command run after a `cd` into a nested repo still finds the session's home. One resolver, `core/paths/do-it-paths.mjs` (with a Python port), computes every path, and each companion carries a byte-identical copy.
+`DO_IT_HOME` moves the whole home elsewhere. `DO_IT_PROJECT_DIR` names the project folder; the Claude Code adapter sets it when the session's folder is a git checkout, so a command run from a sub-folder or from outside git still finds the session's home, while a nested or sibling repo keeps its own. One resolver, `core/paths/do-it-paths.mjs` (with a Python port), computes every path, and each companion carries a byte-identical copy.
 
 A project that still has the old folders keeps working in them, one whole folder at a time, until you move it. A sub-project's own `.plan-it/` (say `docs/.plan-it/`) is used when you work inside that folder, and is never moved:
 

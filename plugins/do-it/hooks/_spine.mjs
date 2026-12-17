@@ -24,8 +24,16 @@ export const SPINE_MAX_BUFFER = 64 * 1024 * 1024;
 // one-home CONTRACT 2: the spine anchors its home to DO_IT_PROJECT_DIR. Hooks get the host's project folder as
 // CLAUDE_PROJECT_DIR, so they hand it on (a DO_IT_PROJECT_DIR already set wins) and resolve the same home as the
 // commands the session ran through the Bash tool (session-env.mjs exports it there).
+// Amendment A5: only a project folder inside a git checkout is handed on. A session opened at a plain parent folder
+// that holds many repos (a workspace) must not collect every repo's state in the parent's .do-it/.
+export function inGitCheckout(dir) {
+  if (!dir) return false;
+  const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 });
+  return r.status === 0 && !!(r.stdout || '').trim();
+}
+
 export function spineEnv(env) {
-  if (env.CLAUDE_PROJECT_DIR && !env.DO_IT_PROJECT_DIR) return { ...env, DO_IT_PROJECT_DIR: env.CLAUDE_PROJECT_DIR };
+  if (env.CLAUDE_PROJECT_DIR && !env.DO_IT_PROJECT_DIR && inGitCheckout(env.CLAUDE_PROJECT_DIR)) return { ...env, DO_IT_PROJECT_DIR: env.CLAUDE_PROJECT_DIR };
   return env;
 }
 

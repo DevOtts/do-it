@@ -7,7 +7,7 @@ Python >= 3.9, standard library only, no writes except ensure_dir. Names no host
 import os
 import subprocess
 
-DO_IT_PATHS_VERSION = "1.2.0"
+DO_IT_PATHS_VERSION = "1.3.0"
 DO_IT_STAGES = ["prompt", "plan", "build", "review", "deploy", "conclude", "reconcile"]
 
 DO_IT_LAYOUT = {
@@ -74,6 +74,10 @@ def resolve_project(cwd=None, env=None, project=None):
     proj = _realpath(os.path.join(c, raw))
     git = _git(proj, env)
     cwd_git = git if c == proj else _git(c, env)
+    # Amendment A5: DO_IT_PROJECT_DIR anchors only when cwd is outside git or in the same repository.
+    if not project and proj != c and cwd_git and (not git or git["main"] != cwd_git["main"]):
+        proj = c
+        git = cwd_git
     return {"project": proj, "cwd": c, "git": git, "cwdGit": cwd_git}
 
 

@@ -18,7 +18,7 @@ const EMBEDDED_SCHEMAS = {"answers.schema.json":{"$id":"do-it-answers/1","title"
 
 
 
-const DO_IT_PATHS_VERSION = '1.2.0';
+const DO_IT_PATHS_VERSION = '1.3.0';
 const DO_IT_STAGES = ['prompt', 'plan', 'build', 'review', 'deploy', 'conclude', 'reconcile'];
 
 // stage -> kind -> { sub: path under home, legacy: old folder names (priority order), readOnly: legacy names never written }
@@ -74,14 +74,21 @@ function dipGit(dir, env) {
 }
 
 // The anchor (CONTRACT 2): explicit opts.project, else DO_IT_PROJECT_DIR, else opts.cwd, else process.cwd().
+// Amendment A5: DO_IT_PROJECT_DIR anchors only when cwd is outside git or in the SAME repository as the project.
+// When cwd is in another repository (a nested or sibling repo after a `cd`), cwd's repository wins, so every repo
+// keeps its own home (D7). An explicit opts.project always wins (callers that name a repo on purpose).
 // Returns { project, cwd, git: {top, main} | null, cwdGit: {top, main} | null }.
 function resolveProject(opts = {}) {
   const env = dipEnv(opts);
   const cwd = dipRealpath(opts.cwd || process.cwd());
   const raw = opts.project || env.DO_IT_PROJECT_DIR || cwd;
-  const project = dipRealpath(path.resolve(cwd, raw));
-  const git = dipGit(project, env);
-  const cwdGit = cwd === project ? git : dipGit(cwd, env);
+  let project = dipRealpath(path.resolve(cwd, raw));
+  let git = dipGit(project, env);
+  let cwdGit = cwd === project ? git : dipGit(cwd, env);
+  if (!opts.project && project !== cwd && cwdGit && (!git || git.main !== cwdGit.main)) {
+    project = cwd;
+    git = cwdGit;
+  }
   return { project, cwd, git, cwdGit };
 }
 

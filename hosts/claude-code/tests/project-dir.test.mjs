@@ -22,8 +22,13 @@ function run(extra) {
   return { code: r.status, text, sourced };
 }
 
-test('T-OH-H01 CLAUDE_PROJECT_DIR becomes DO_IT_PROJECT_DIR, shell-quoted', () => {
-  const p = "/tmp/a dir/it's";
+test('T-OH-H01 CLAUDE_PROJECT_DIR inside git becomes DO_IT_PROJECT_DIR, shell-quoted; a plain folder is not exported (A5)', () => {
+  const p = path.join(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dit-pdir-q-'))), "a dir", "it's");
+  fs.mkdirSync(p, { recursive: true });
+  const plain = run({ CLAUDE_PROJECT_DIR: p, DO_IT_PROJECT_DIR: undefined });
+  assert.equal(plain.code, 0);
+  assert.ok(!plain.text.includes('DO_IT_PROJECT_DIR'), 'a non-git folder is never exported');
+  cp.execFileSync('git', ['init', '-q', p]);
   const r = run({ CLAUDE_PROJECT_DIR: p, DO_IT_PROJECT_DIR: undefined });
   assert.equal(r.code, 0);
   assert.match(r.text, /export DO_IT_SESSION_ENV=CLAUDE_CODE_SESSION_ID/);
@@ -37,7 +42,7 @@ test('T-OH-H02 a DO_IT_PROJECT_DIR already set is kept; no project folder writes
   assert.match(none.text, /^export DO_IT_SESSION_ENV=CLAUDE_CODE_SESSION_ID\nexport DO_IT_ENV_FILE='[^']+env\.sh'\n$/);
 });
 
-test('T-OH-H03 [REAL] both hooks hand CLAUDE_PROJECT_DIR to the spine as DO_IT_PROJECT_DIR (a value already set wins)', async () => {
+test('T-OH-H03 [REAL] both hooks hand a git CLAUDE_PROJECT_DIR to the spine as DO_IT_PROJECT_DIR (a value already set wins; a plain folder is not handed on)', async () => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dit-pdir-hk-')));
   const rec = path.join(dir, 'rec.jsonl');
   const stub = path.join(dir, 'spine.mjs');
@@ -46,13 +51,18 @@ test('T-OH-H03 [REAL] both hooks hand CLAUDE_PROJECT_DIR to the spine as DO_IT_P
   for (const k of Object.keys(env)) if (k === 'DO_IT_PROJECT_DIR' || k === 'CLAUDE_PROJECT_DIR') delete env[k];
   const hooks = path.dirname(HOOK);
   const fire = (name, extra) => cp.spawnSync(process.execPath, [path.join(hooks, name)], { cwd: dir, input: JSON.stringify({ cwd: dir, session_id: 's1', tool_name: 'Agent', tool_input: {} }), env: { ...env, ...extra }, encoding: 'utf8' });
-  fire('pretooluse-ceiling.mjs', { CLAUDE_PROJECT_DIR: '/proj' });
-  fire('stop-gate.mjs', { CLAUDE_PROJECT_DIR: '/proj' });
-  fire('pretooluse-ceiling.mjs', { CLAUDE_PROJECT_DIR: '/proj', DO_IT_PROJECT_DIR: '/mine' });
+  const proj = path.join(dir, 'proj');
+  cp.execFileSync('git', ['init', '-q', proj]);
+  const plainDir = path.join(dir, 'plain');
+  fs.mkdirSync(plainDir);
+  fire('pretooluse-ceiling.mjs', { CLAUDE_PROJECT_DIR: proj });
+  fire('stop-gate.mjs', { CLAUDE_PROJECT_DIR: proj });
+  fire('pretooluse-ceiling.mjs', { CLAUDE_PROJECT_DIR: proj, DO_IT_PROJECT_DIR: '/mine' });
   fire('pretooluse-ceiling.mjs', {});
+  fire('pretooluse-ceiling.mjs', { CLAUDE_PROJECT_DIR: plainDir });
   const calls = fs.readFileSync(rec, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   fs.rmSync(dir, { recursive: true, force: true });
-  assert.deepEqual(calls.map((c) => [c.args.join(' '), c.p]), [['gate ceiling', '/proj'], ['gate stop', '/proj'], ['gate ceiling', '/mine'], ['gate ceiling', null]]);
+  assert.deepEqual(calls.map((c) => [c.args.join(' '), c.p]), [['gate ceiling', proj], ['gate stop', proj], ['gate ceiling', '/mine'], ['gate ceiling', null], ['gate ceiling', null]], 'A5: a plain folder is not handed on');
   const m = await import(path.join(hooks, '_spine.mjs'));
   assert.equal(m.spineEnv({}).DO_IT_PROJECT_DIR, undefined);
 });

@@ -362,7 +362,7 @@
           "env": {
             "DO_IT_PROJECT_DIR": "w"
           },
-          "expect": "w/.do-it"
+          "expect": "w/svc-a/.do-it"
         },
         {
           "fn": "ledgerDir",
@@ -370,7 +370,7 @@
           "env": {
             "DO_IT_PROJECT_DIR": "w"
           },
-          "expect": "w/.agents/history"
+          "expect": "w/svc-a/.agents/history"
         },
         {
           "fn": "stageDir",
@@ -380,7 +380,7 @@
           "env": {
             "DO_IT_PROJECT_DIR": "w"
           },
-          "expect": "w/.do-it/build/state"
+          "expect": "w/svc-a/.do-it/build/state"
         },
         {
           "fn": "legacyDirs",
@@ -391,7 +391,7 @@
             "DO_IT_PROJECT_DIR": "w"
           },
           "expect": [
-            "w/.taskstate"
+            "w/svc-a/.taskstate"
           ]
         },
         {
@@ -416,7 +416,7 @@
           "env": {
             "DO_IT_PROJECT_DIR": "w/svc-b"
           },
-          "expect": "w/svc-b/.do-it/plan"
+          "expect": "w/.do-it/plan"
         }
       ]
     },
@@ -442,7 +442,7 @@
           "env": {
             "DO_IT_PROJECT_DIR": "ws"
           },
-          "expect": "ws/.do-it"
+          "expect": "ws/a/.do-it"
         },
         {
           "fn": "stageDir",
@@ -452,7 +452,7 @@
           "env": {
             "DO_IT_PROJECT_DIR": "ws"
           },
-          "expect": "ws/.do-it/build/state"
+          "expect": "ws/a/.do-it/build/state"
         },
         {
           "fn": "ledgerDir",
@@ -460,7 +460,7 @@
           "env": {
             "DO_IT_PROJECT_DIR": "ws"
           },
-          "expect": "ws/.agents/history"
+          "expect": "ws/a/.agents/history"
         },
         {
           "fn": "legacyDirs",
@@ -470,8 +470,16 @@
             "DO_IT_PROJECT_DIR": "ws"
           },
           "expect": [
-            "ws/.plan-it"
+            "ws/a/.plan-it"
           ]
+        },
+        {
+          "fn": "doItHome",
+          "cwd": "ws",
+          "env": {
+            "DO_IT_PROJECT_DIR": "ws"
+          },
+          "expect": "ws/.do-it"
         }
       ]
     },
@@ -1274,7 +1282,6 @@
           "expect": {
             "dir": "w/svc/.plan-it",
             "legacy": true,
-            "nested": true,
             "readOnly": []
           }
         },
@@ -1325,6 +1332,87 @@
           "env": {
             "DO_IT_PROJECT_DIR": "ws"
           }
+        }
+      ]
+    },
+    {
+      "id": "V20-A5-project-anchor-yields-to-another-repo",
+      "fixture": {
+        "dirs": [
+          "parent",
+          "outside",
+          "A/sub/deep"
+        ],
+        "repos": [
+          "parent/repo",
+          "A",
+          "A/B"
+        ]
+      },
+      "calls": [
+        {
+          "fn": "doItHome",
+          "cwd": "parent/repo",
+          "env": {
+            "DO_IT_PROJECT_DIR": "parent"
+          },
+          "expect": "parent/repo/.do-it"
+        },
+        {
+          "fn": "doItHome",
+          "cwd": "A/B",
+          "env": {
+            "DO_IT_PROJECT_DIR": "A"
+          },
+          "expect": "A/B/.do-it"
+        },
+        {
+          "fn": "doItHome",
+          "cwd": "A/sub/deep",
+          "env": {
+            "DO_IT_PROJECT_DIR": "A"
+          },
+          "expect": "A/.do-it"
+        },
+        {
+          "fn": "doItHome",
+          "cwd": "outside",
+          "env": {
+            "DO_IT_PROJECT_DIR": "A"
+          },
+          "expect": "A/.do-it"
+        },
+        {
+          "fn": "ledgerDir",
+          "cwd": "A/B",
+          "env": {
+            "DO_IT_PROJECT_DIR": "A"
+          },
+          "expect": "A/B/.agents/history"
+        },
+        {
+          "fn": "ledgerDir",
+          "cwd": "outside",
+          "env": {
+            "DO_IT_PROJECT_DIR": "A"
+          },
+          "expect": "A/.agents/history"
+        },
+        {
+          "fn": "stageDir",
+          "stage": "build",
+          "kind": "state",
+          "cwd": "outside",
+          "env": {
+            "DO_IT_PROJECT_DIR": "A"
+          },
+          "expect": "A/.do-it/build/state"
+        },
+        {
+          "fn": "doItHome",
+          "cwd": "A/B",
+          "project": "A",
+          "expect": "A/.do-it"
         }
       ]
     }

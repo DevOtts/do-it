@@ -225,3 +225,10 @@ the notice `sub-project plan folder <dir> in use (do-it migrate leaves nested pl
 never moves nested `.plan-it/` folders; it lists them as `nested — left in place` (not a blocker). Folders whose names
 start with `.` (legacy archives) and `node_modules` are not searched.
 
+### A5 — the project anchor never captures another repository (accepted 2026-12-17; resolver 1.3.0)
+Replaces the §2 example "a model that `cd`s into a nested service repo still resolves the session's workspace home".
+1. The host adapter exports `DO_IT_PROJECT_DIR` only when its project folder is inside a git checkout (a session
+   opened at a plain workspace parent exports nothing).
+2. `DO_IT_PROJECT_DIR` anchors only when cwd is outside git, or inside the same repository (same main checkout) as
+   the project. When cwd is inside a different repository (nested or sibling), cwd's repository wins, so D7 holds
+   for every repo. An explicit `project` option passed by a caller (e.g. `migrate --root`) still wins.
