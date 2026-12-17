@@ -4,12 +4,27 @@
 // the Bash tool's environment (CLAUDE_ENV_FILE), so `do-it start` records the owning session with no
 // flag and no export from the user. Only the NAME is written; the id is read live, so after /clear
 // the new id is the one `do-it resume` sees. Never fails the session.
+//
+// one-home CONTRACT 2: the host's project folder (CLAUDE_PROJECT_DIR) becomes DO_IT_PROJECT_DIR, the anchor
+// every *-it stage resolves its .do-it/ home from, so a command run after a `cd` into a nested repo still
+// finds the session's home. A DO_IT_PROJECT_DIR the user already set is kept.
 import { appendFileSync } from 'node:fs';
 
 export const SESSION_VAR = 'CLAUDE_CODE_SESSION_ID';
+export const PROJECT_VAR = 'CLAUDE_PROJECT_DIR';
+
+export function shellQuote(v) {
+  return "'" + String(v).replace(/'/g, "'\\''") + "'";
+}
+
+export function envLines(env) {
+  const lines = [`export DO_IT_SESSION_ENV=${SESSION_VAR}`];
+  if (env[PROJECT_VAR] && !env.DO_IT_PROJECT_DIR) lines.push(`export DO_IT_PROJECT_DIR=${shellQuote(env[PROJECT_VAR])}`);
+  return lines.join('\n') + '\n';
+}
 
 try {
   const file = process.env.CLAUDE_ENV_FILE;
-  if (file) appendFileSync(file, `export DO_IT_SESSION_ENV=${SESSION_VAR}\n`);
+  if (file) appendFileSync(file, envLines(process.env));
 } catch { /* a missing env file must not block the session */ }
 process.exit(0);
