@@ -132,7 +132,7 @@ The spine is a zero-dependency Node file, `core/spine/do-it.mjs`. It is the only
 | evidence checks, ledger, stop-gate | writing the roteiro, classifying severity |
 | token meter, ceilings, handoff | nothing about usage numbers (they never state their own) |
 
-Commands: `init start next record gate answer handoff resume park status meter doctor`. Exit codes are the same everywhere:
+Commands: `init start next record gate answer handoff resume park status meter doctor migrate`. Exit codes are the same everywhere:
 
 | Code | Meaning |
 |---|---|
@@ -142,6 +142,28 @@ Commands: `init start next record gate answer handoff resume park status meter d
 | 3 | blocked, or usage limit |
 
 Everything lives in plain files under `.do-it/`: `settings.json`, `finish-line.json`, and per run a `state.json`, `ledger.json`, `events.jsonl`, `token-meter.jsonl` and `owner-pack.json`. Credentials are references only; values never enter a brief, a log or a pack.
+
+### Where files go
+
+Every stage of the family keeps its files in one `.do-it/` folder at the project's main checkout, so all worktrees share it:
+
+- `.do-it/plan/` for plan-it (was `.plan-it/`)
+- `.do-it/build/state/` for build-it run files (was `.taskstate/`). This one stays per checkout, so parallel worktree runs never share evidence or locks.
+- `.do-it/build/reports/` for build reports (was `.build-it-reports/` and `.fable-it-reports/`)
+- `.do-it/review/state/` for review-it (was `.review-it/`)
+- `.do-it/deploy/`, `.do-it/conclude/` and `.do-it/reconcile/` for the other stages (were `.deploy-it/` and `.conclude-it/`)
+- `.agents/history/` stays where it is: the session-history ledger, an OKF bundle with `index.md` and `log.md`
+
+`DO_IT_HOME` moves the whole home elsewhere. `DO_IT_PROJECT_DIR` names the project folder; the Claude Code adapter sets it, so a command run after a `cd` into a nested repo still finds the session's home. One resolver, `core/paths/do-it-paths.mjs` (with a Python port), computes every path, and each companion carries a byte-identical copy.
+
+A project that still has the old folders keeps working in them, one whole folder at a time, until you move it:
+
+```
+node <plugin>/scripts/do-it.mjs migrate            # dry run: prints every move, writes nothing
+node <plugin>/scripts/do-it.mjs migrate --apply    # moves, leaves links at the old names, updates .gitignore
+```
+
+`migrate --apply` uses `git mv` for tracked files and refuses while a build lock is held or a run is building. `scripts/okf-lint.mjs` checks that generated Markdown follows the OKF profile.
 
 ## Token economy
 
@@ -275,7 +297,7 @@ do-it/
 
 ## Status
 
-Version 1.1.3. The first stable release was 1.0.0.
+Version 1.2.0. The first stable release was 1.0.0.
 
 In it: the spine and its commands, five presets, ten personas, the token meter, the owner pack with three renderers, the review-loop convergence controller, adapters for Claude Code, Codex, OpenCode and Engine, the plugin and marketplace, the review-it checkpoint policy enforced from `READINESS.json` at the finish line, and the fixtures that back the claims above.
 
