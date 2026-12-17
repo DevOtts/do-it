@@ -6,10 +6,10 @@
 // the new id is the one `do-it resume` sees. Never fails the session.
 //
 // one-home CONTRACT 2: the host's project folder (CLAUDE_PROJECT_DIR) becomes DO_IT_PROJECT_DIR, the anchor
-// every *-it stage resolves its .do-it/ home from, so a command run after a `cd` into a nested repo still
-// finds the session's home. A DO_IT_PROJECT_DIR the user already set is kept.
+// every *-it stage resolves its .do-it/ home from; exported only when it is a git checkout (amendment A5), and a
+// nested or sibling repo keeps its own home. A DO_IT_PROJECT_DIR the user already set is kept.
 import { appendFileSync } from 'node:fs';
-import { inGitCheckout } from './_spine.mjs';
+import { findConcludeCli, inGitCheckout } from './_spine.mjs';
 
 export const SESSION_VAR = 'CLAUDE_CODE_SESSION_ID';
 export const PROJECT_VAR = 'CLAUDE_PROJECT_DIR';
@@ -25,6 +25,11 @@ export function envLines(env) {
   if (env.CLAUDE_ENV_FILE && !env.DO_IT_ENV_FILE) lines.push(`export DO_IT_ENV_FILE=${shellQuote(env.CLAUDE_ENV_FILE)}`);
   // A5: only when the project folder is inside a git checkout (never a plain workspace parent)
   if (env[PROJECT_VAR] && !env.DO_IT_PROJECT_DIR && inGitCheckout(env[PROJECT_VAR])) lines.push(`export DO_IT_PROJECT_DIR=${shellQuote(env[PROJECT_VAR])}`);
+  // `do-it migrate --ledger` runs conclude-it's CLI; the host knows where its plugins are installed, the spine does not
+  if (!env.DO_IT_CONCLUDE_CLI) {
+    const cli = findConcludeCli(env);
+    if (cli) lines.push(`export DO_IT_CONCLUDE_CLI=${shellQuote(cli)}`);
+  }
   return lines.join('\n') + '\n';
 }
 

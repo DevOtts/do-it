@@ -2,7 +2,7 @@
 // nothing outside itself. The spine is reached as a command: DO_IT_SPINE (a script run with node,
 // used by tests), else the plugin copy, else the in-repo bundle.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,6 +26,42 @@ export const SPINE_MAX_BUFFER = 64 * 1024 * 1024;
 // commands the session ran through the Bash tool (session-env.mjs exports it there).
 // Amendment A5: only a project folder inside a git checkout is handed on. A session opened at a plain parent folder
 // that holds many repos (a workspace) must not collect every repo's state in the parent's .do-it/.
+// conclude-it's CLI entry for `do-it migrate --ledger`: the newest installed conclude-it plugin in the host's plugin
+// cache (<config dir>/plugins/cache/<marketplace>/conclude-it/<version>/bin/conclude-it.mjs) that ships the entry.
+// Versions are compared numerically (2.10.0 > 2.9.0). Returns null when none is installed.
+export function versionCmp(a, b) {
+  const pa = String(a).split(/[.+-]/);
+  const pb = String(b).split(/[.+-]/);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? '';
+    const y = pb[i] ?? '';
+    const nx = /^\d+$/.test(x);
+    const ny = /^\d+$/.test(y);
+    const d = nx && ny ? Number(x) - Number(y) : x < y ? -1 : x > y ? 1 : 0;
+    if (d) return d;
+  }
+  return 0;
+}
+
+export function findConcludeCli(env) {
+  const config = env.CLAUDE_CONFIG_DIR || (env.HOME ? join(env.HOME, '.claude') : null);
+  if (!config) return null;
+  const cache = join(config, 'plugins', 'cache');
+  const found = [];
+  let markets = [];
+  try { markets = readdirSync(cache); } catch { return null; }
+  for (const m of markets) {
+    let versions = [];
+    try { versions = readdirSync(join(cache, m, 'conclude-it')); } catch { continue; }
+    for (const v of versions) {
+      const p = join(cache, m, 'conclude-it', v, 'bin', 'conclude-it.mjs');
+      if (existsSync(p)) found.push({ v, p });
+    }
+  }
+  found.sort((a, b) => versionCmp(b.v, a.v));
+  return found.length ? found[0].p : null;
+}
+
 export function inGitCheckout(dir) {
   if (!dir) return false;
   const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 });

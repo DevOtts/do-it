@@ -214,8 +214,10 @@ x-<plugin>-<name>: ...                  # every family-specific key
 
 ### A3 — migrate and `.agents/` (accepted 2026-12-17)
 `do-it migrate` touches `.agents/` only through the explicit `--ledger` step, which runs conclude-it's converter
-(`node <conclude-it>/skills/conclude-it/scripts/ledger.mjs convert --root R`, located by `DO_IT_CONCLUDE_CLI`), and
-never during `--dry-run`.
+(`<conclude-it plugin>/bin/conclude-it.mjs ledger convert --root R`), and never during `--dry-run`. The CLI is
+`DO_IT_CONCLUDE_CLI` (a host adapter may export it; the Claude Code adapter picks the newest installed conclude-it
+that ships `bin/conclude-it.mjs`), else `conclude-it` on PATH. A `DO_IT_CONCLUDE_CLI` naming a missing file is
+reported, never replaced by another copy.
 
 ### A4 — sub-project plan folders (accepted 2026-12-17; resolver 1.2.0)
 For stage `plan` only, the nearest `.plan-it/` walking up from cwd wins: the walk covers the folders strictly below
