@@ -88,3 +88,11 @@ test('RB-06 a state from an older version (no workspace_root) is refused', () =>
   fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ phase: 'scan', inventory: [], dispositions: [], approved_at: null }));
   assert.equal(run('plan', { root: wsA }).outcome, 'NO_BOUNDARY');
 });
+
+test('RB-07 a root that is itself a repo may group nested repos in several folders', () => {
+  const t = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rcb-')));
+  repo(t);
+  repo(path.join(t, 'services', 'api'));
+  repo(path.join(t, 'libs', 'core'));
+  assert.equal(wideRootReason(t, '/nonexistent-home'), null);
+});

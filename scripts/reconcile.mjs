@@ -35,8 +35,10 @@ export function wideRootReason(root, home = os.homedir()) {
   const r = real(root);
   if (r === path.parse(r).root) return 'root is the filesystem root';
   if (inside(r, home)) return 'root is the home directory or one of its ancestors';
+  if (fs.existsSync(path.join(r, '.git'))) return null; // a repo root groups its own nested repos; a folder of workspaces is never a repo
   const nested = fs.readdirSync(r).map((n) => path.join(r, n))
-    .filter((d) => !d.split(path.sep).pop().startsWith('.') && isDir(d) && !hasGitDir(d))
+    .filter((d) => { const b = path.basename(d); return !b.startsWith('.') && b !== 'node_modules'; })
+    .filter((d) => isDir(d) && !hasGitDir(d))
     .filter((d) => { try { return fs.readdirSync(d).some((n) => hasGitDir(path.join(d, n))); } catch { return false; } });
   if (nested.length >= 2) return 'root holds several workspaces (' + nested.map((d) => path.basename(d)).join(', ') + ')';
   return null;
