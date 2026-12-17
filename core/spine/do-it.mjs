@@ -5148,9 +5148,12 @@ function cmdOneHomeMigrate(ctx, args) {
   if (f.apply && f['dry-run']) throw fail('USAGE', 1, { message: 'migrate takes --dry-run or --apply, not both' });
   const dry = !f.apply;
   const links = !f['no-links'];
-  const start = typeof f.root === 'string' ? path.resolve(ctx.cwd, f.root) : (ctx.env.DO_IT_PROJECT_DIR ? path.resolve(ctx.cwd, ctx.env.DO_IT_PROJECT_DIR) : ctx.cwd);
+  // Only --root is an explicit choice. Without it the resolver picks the project (DO_IT_PROJECT_DIR, then cwd) under
+  // amendment A5, so a migrate started inside another repository never moves the session project's folders.
+  const explicit = typeof f.root === 'string';
+  const start = explicit ? path.resolve(ctx.cwd, f.root) : ctx.cwd;
   if (!fs.existsSync(start)) throw fail('USAGE', 1, { message: 'migrate --root: no such folder ' + start });
-  const info = resolveProject({ cwd: start, project: start, env: ctx.env });
+  const info = explicit ? resolveProject({ cwd: start, project: start, env: ctx.env }) : resolveProject({ cwd: start, env: ctx.env });
   const base = info.git ? info.git.main : info.project;
   const isGit = !!info.git;
   const plan = ohPlan(ctx, base, isGit);
