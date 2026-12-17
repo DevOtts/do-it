@@ -203,7 +203,7 @@ export function mutantCopy(mutate) {
     const text = fs.readFileSync(path.join(SRC_DIR, n), 'utf8');
     fs.writeFileSync(path.join(dstSpine, 'src', n), mutate ? mutate(n, text) : text);
   }
-  for (const sub of ['schemas', 'renderers', path.join('drivers', 'secrets'), path.join('gates', 'adapters')]) {
+  for (const sub of ['schemas', 'renderers', 'paths', path.join('drivers', 'secrets'), path.join('gates', 'adapters')]) {
     const from = path.join(CORE_DIR, sub);
     if (fs.existsSync(from)) fs.cpSync(from, path.join(root, 'core', sub), { recursive: true });
   }

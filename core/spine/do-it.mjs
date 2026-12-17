@@ -9,6 +9,188 @@ import { fileURLToPath } from 'node:url';
 
 const EMBEDDED_SCHEMAS = {"answers.schema.json":{"$id":"do-it-answers/1","title":"answers.json: the parsed owner reply, deterministic (no timestamps)","type":"object","required":["pack_id","answers","pending","complete"],"properties":{"pack_id":{"type":"string","minLength":1},"complete":{"type":"boolean"},"pending":{"type":"array","items":{"type":"integer","minimum":1}},"answers":{"type":"array","items":{"type":"object","required":["n","answer","source","free_text"],"properties":{"n":{"type":"integer","minimum":1},"answer":{"type":"string"},"source":{"enum":["reply","recommendation","default"]},"free_text":{"type":"boolean"}},"additionalProperties":false}}},"additionalProperties":false},"do-it-state.1.schema.json":{"$id":"do-it-state/1","title":"do-it run state (written only by the spine)","type":"object","required":["schema","run_id","preset","request","status","size","host","stage","slices","gates","handoffs","stop_refusals","review","created_at","updated_at"],"properties":{"schema":{"const":"do-it-state/1"},"run_id":{"type":"string","minLength":1},"preset":{"type":["string","null"]},"request":{"type":"string"},"status":{"enum":["INTAKE","PLANNING","AWAIT_RATIFY","BUILDING","VERIFYING","REVIEWING","FIXING","DEPLOYING","PROVING","CONCLUDING","DONE","NEEDS_HUMAN","PARKED","BLOCKED","FAILED","PARTIAL_FAILURE","ROLLED_BACK","ESCALATED"]},"size":{"type":["integer","string","null"]},"host":{"type":["string","null"]},"stage":{"type":["string","null"]},"slices":{"type":"array","items":{"type":"object","required":["id","status"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"wave":{"type":["string","null"]},"status":{"type":"string"},"attempts":{"type":"integer","minimum":0},"escalations":{"type":"integer","minimum":0}}}},"gates":{"type":"object"},"handoffs":{"type":"integer","minimum":0},"stop_refusals":{"type":"integer","minimum":0},"review":{"type":"object","required":["round","exit"],"properties":{"round":{"type":"integer","minimum":0},"exit":{"type":["string","null"]}}},"created_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1},"ceiling":{"type":["string","object","null"]},"park":{"type":["object","null"]},"handoff_state":{"type":["string","object","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"deploy":{"type":["object","null"]},"last_journal":{"type":["string","null"]}}},"events.schema.json":{"$id":"do-it-event/1","title":"events.jsonl row (trace fields frozen for v2 exporters)","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"detail":{"type":["object","string","null"]}},"additionalProperties":false},"finish-line.schema.json":{"$id":"do-it-finish-line/1","title":"finish-line.json: rows that must all become terminal","type":"object","required":["rows"],"properties":{"rows":{"type":"array","items":{"type":"object","required":["id","kind","state"],"properties":{"id":{"type":"string","minLength":1},"kind":{"enum":["wave","package","dod"]},"state":{"enum":["OPEN","DONE","PARKED","BLOCKED"]},"evidence":{"type":["string","null"]},"owner_question":{"type":["string","null"]},"reason":{"type":["string","null"]},"archived_to":{"type":["string","null"]},"run_id":{"type":["string","null"]}}}}}},"gate-manifest.1.schema.json":{"$id":"do-it-gate-manifest/1","title":"rtg-manifest/1: the per-run manifest a gate run hands to its runner adapter (names, paths, digests, HMACs; never a value)","type":"object","required":["schema","run_id","scope","leg","clean","runner","lines","components","hashes","wide_patterns","wide_hits","wide_all","tree","dirty","never","env_names","env_files"],"additionalProperties":false,"properties":{"schema":{"const":"rtg-manifest/1"},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"scope":{"enum":["edit","push","train","nightly"]},"leg":{"type":"string","minLength":1},"clean":{"type":"boolean"},"runner":{"enum":["jest","pytest","vitest"]},"lines":{"type":"array","items":{"type":"string","minLength":1}},"argv_sha":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"}}},"hashes":{"type":"object","additionalProperties":{"type":"string","pattern":"^([0-9a-f]{64}|-)$"}},"wide_patterns":{"type":"object","required":["node","python"],"additionalProperties":false,"properties":{"node":{"type":"string"},"python":{"type":"string"}}},"wide_hits":{"type":"array","items":{"type":"string"}},"wide_all":{"type":"boolean"},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"},"dirty":{"type":"array","items":{"type":"string"}},"never":{"type":"array","items":{"type":"string"}},"env_names":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}},"platform_expect":{"type":["array","null"],"items":{"type":"string"}},"store_dir":{"type":["string","null"]},"reason":{"type":["string","null"]}}},"gate-result.1.schema.json":{"$id":"do-it-gate-result/1","title":"gate results store row (one canonical JSON line of results.jsonl)","type":"object","required":["schema","type","run_id","at","crc"],"additionalProperties":false,"properties":{"schema":{"const":"do-it-gate-result/1"},"type":{"enum":["start","finish","run_start","run_end","clean"]},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"at":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"},"file":{"type":"string","minLength":1},"leg":{"type":"string","minLength":1,"pattern":"^[A-Za-z0-9_.:-]+$"},"scope":{"enum":["edit","push","train","nightly"]},"key":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"runner":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":"string","pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":"string","pattern":"^[0-9a-f]{64}$"},"deps":{"type":"string","pattern":"^[0-9a-f]{64}$"},"class":{"enum":["NARROW","WIDE"]},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},"result":{"enum":["PASS","FAIL","SKIPPED","DESELECTED"]},"retried":{"type":"boolean"},"counts":{"type":"object","required":["passed","failed","skipped","pending"],"additionalProperties":false,"properties":{"passed":{"type":"integer","minimum":0},"failed":{"type":"integer","minimum":0},"skipped":{"type":"integer","minimum":0},"pending":{"type":"integer","minimum":0}}},"exec_error":{"type":"boolean"},"duration_ms":{"type":"integer","minimum":0},"failure_ref":{"type":["string","null"],"pattern":"^failures/[0-9a-f]{64}\\.txt$"},"clean":{"type":"boolean"},"tree_dirty":{"type":"boolean"},"tainted":{"type":"boolean"},"reason":{"type":["string","null"]},"verdict":{"type":"string","pattern":"^[A-Z][A-Z_]*$"},"pid":{"type":"integer","minimum":1},"pid_start":{"type":["string","null"]},"crc":{"type":"string","pattern":"^[0-9a-f]{16}$"}}},"it-result.1.schema.json":{"$id":"it-result/1","title":"Result file every stage writes as its last act","type":"object","required":["schema","stage","run_id","status","exit_code"],"properties":{"schema":{"const":"it-result/1"},"stage":{"enum":["prompt-it","plan-it","build-it","review-it","deploy-it","conclude-it","reconcile-it"]},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"version":{"type":["string","null"]},"head_sha":{"type":["string","null"]},"status":{"enum":["ok","needs_human","blocked","failed","context_reset","usage_limit"]},"exit_code":{"type":"integer","minimum":0,"maximum":3},"verdicts":{"type":"array","items":{"type":"object","required":["row","verdict"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"real":{"type":"boolean"}}}},"reason":{"type":["string","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"next":{"type":["object","null"]},"pending_human":{"type":["object","null"]},"artifacts":{"type":"array","items":{"type":"object","required":["path"],"properties":{"path":{"type":"string"},"kind":{"type":["string","null"]},"sha256":{"type":["string","null"]}}}},"resume":{"type":["object","null"]},"tokens":{"type":["object","null"]},"rollback":{"type":"boolean"},"legs":{"type":"array","items":{"type":"object","required":["leg","state"],"properties":{"leg":{"type":"string","minLength":1},"state":{"enum":["DEPLOYED_VERIFIED","DEPLOYED_UNVERIFIED","HELD","FAILED","NEEDS_HUMAN","ROLLED_BACK","ROLLBACK_FAILED"]},"evidence":{"type":["string","null"]},"compensate":{"type":["string","object","array","null"]}}}}}},"ledger.schema.json":{"$id":"do-it-ledger/1","title":"ledger.json: latest verdict and evidence per DoD row","type":"object","required":["schema","run_id","rows"],"properties":{"schema":{"const":"do-it-ledger/1"},"run_id":{"type":"string","minLength":1},"rows":{"type":"array","items":{"type":"object","required":["row","verdict","evidence","evidence_sha256","real","recorded_at","updated_at"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"evidence_path":{"type":["string","null"]},"evidence_sha256":{"type":["string","null"]},"real":{"type":"boolean"},"reason":{"type":["string","null"]},"recorded_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1}}}}}},"owner-pack.schema.json":{"$id":"do-it-owner-pack/1","title":"owner-pack.json: the single set of questions for the human","type":"object","required":["pack_id","run_id","questions","created_at"],"properties":{"pack_id":{"type":["string","null"]},"run_id":{"type":"string","minLength":1},"created_at":{"type":"string","minLength":1},"questions":{"type":"array","items":{"type":"object","required":["n","kind","text","options","recommendation","default","reversible"],"properties":{"n":{"type":"integer","minimum":1},"kind":{"type":"string","minLength":1},"text":{"type":"string","minLength":1},"options":{"type":"array","items":{"type":"string"}},"recommendation":{"type":["string","null"]},"default":{"type":["string","null"]},"reversible":{"type":"boolean"},"source":{"type":"string","minLength":1},"status":{"enum":["withdrawn"]},"withdrawn_at":{"type":"string"},"withdrawn_reason":{"type":"string"}},"additionalProperties":false}}},"additionalProperties":false},"readiness.schema.json":{"$id":"do-it-readiness/1","title":"plan/READINESS.json: the verdict that lets a build start (G-8)","type":"object","required":["decisions","preflight"],"properties":{"decisions":{"type":["array","object"]},"preflight":{"type":"object","required":["passed"],"properties":{"passed":{"type":"boolean"}}},"credentials":{"type":"array","items":{"type":"string","minLength":1}},"owner_dependent_slices":{"type":"integer","minimum":0},"review_checkpoints":{"type":"object","required":["schema","count","checkpoints"],"properties":{"schema":{"const":"review-checkpoints/1"},"count":{"type":"integer","minimum":0},"level":{"enum":["none","light","standard","heightened","full"]},"checkpoints":{"type":"array","items":{"type":"object","required":["id","kind","evidence"],"properties":{"id":{"type":"string","pattern":"^CP-\\d{2}$"},"kind":{"enum":["phase","wave","adversarial","pre-merge","pre-release"]},"evidence":{"type":"string","minLength":1},"at":{"type":"string"},"review":{"type":"string"},"blocks":{"type":"string"},"gates":{"type":"array","minItems":1,"items":{"enum":["dependents","promotion","merge","release"]}},"covers":{"type":"array","items":{"type":"string","minLength":1}}}}}}},"slices":{"type":"array","items":{"type":"object","required":["id"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"class":{"enum":["deterministic","gather","implementation","hard",null]},"depends_on":{"type":"array","items":{"type":"string"}},"wave":{"type":["string","null"]},"depends_on_owner_answer":{"type":"boolean"}}}}}},"settings.schema.json":{"$id":"do-it-settings/1","title":"do-it settings (workspace, global or merged)","type":"object","additionalProperties":false,"properties":{"version":{"const":1},"interaction":{"type":"object","additionalProperties":false,"properties":{"owner_pack":{"enum":["auto","native","html","markdown"]},"fallback":{"type":"array","items":{"enum":["native","html","markdown"]}}}},"host":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1},"alias":{"type":["string","null"]}}},"isolation":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1}}},"state":{"type":"object","properties":{"backend":{"type":"string","minLength":1}},"additionalProperties":{"type":"object"}},"secrets":{"type":"object","additionalProperties":false,"properties":{"provider":{"enum":["file","env","aws-secrets-manager","onepassword","1password"]},"ref":{"type":"string"}}},"handoff":{"type":"object","additionalProperties":false,"properties":{"mode":{"enum":["auto","ask"]},"max_per_run":{"type":"integer","minimum":1}}},"review":{"type":"object","additionalProperties":false,"properties":{"max_rounds":{"type":"integer","minimum":1},"cost_cap_tokens":{"type":"integer","minimum":1}}},"tiers":{"type":"object","additionalProperties":false,"properties":{"T1":{"type":"string"},"T2":{"type":"string"},"T3":{"type":"string"}}},"ceilings":{"type":"object","additionalProperties":false,"properties":{"warn_tokens":{"type":"integer","minimum":0},"warn_pct":{"type":"number","minimum":0,"maximum":100},"block_tokens":{"type":"integer","minimum":0},"block_pct":{"type":"number","minimum":0,"maximum":100}}},"stop_gate":{"type":"object","additionalProperties":false,"properties":{"patience":{"type":"integer","minimum":0}}},"observability":{"type":"object","additionalProperties":false,"properties":{"provider":{"type":"string","minLength":1}}},"gates":{"type":"object","additionalProperties":false,"properties":{"on_push":{"type":["string","null"],"minLength":1},"on_train_complete":{"type":["string","null"],"minLength":1},"nightly":{"type":["string","null"],"minLength":1},"peak_mb":{"type":["integer","null"],"minimum":1},"reuse":{"type":"object","additionalProperties":false,"properties":{"core":{"type":"array","items":{"type":"string"}},"always_run":{"type":"array","items":{"type":"string"}},"never_reuse":{"type":"array","items":{"type":"string"}},"env":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}}}},"queue":{"type":"object","additionalProperties":false,"properties":{"budget_pct":{"type":["integer","null"],"minimum":1,"maximum":90},"timeout_s":{"type":["integer","null"],"minimum":1},"swap_used_max_mb":{"type":["integer","null"],"minimum":0}}}}}}},"token-meter.schema.json":{"$id":"do-it-token-meter/1","title":"token-meter.jsonl row: the event fields plus usage fields","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict","tokens_in","tokens_out","cache_read","cache_write","estimated","source"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"tokens_in":{"type":["integer","null"],"minimum":0},"tokens_out":{"type":["integer","null"],"minimum":0},"cache_read":{"type":["integer","null"],"minimum":0},"cache_write":{"type":["integer","null"],"minimum":0},"estimated":{"type":"boolean"},"source":{"enum":["provider","estimate","unknown"]},"extra":{"type":["object","null"]}},"additionalProperties":false}};
 
+// ---- paths/do-it-paths.mjs ----
+// do-it-paths: where every *-it stage keeps its files in a project (one-home CONTRACT sections 2-5).
+// Canonical source: do-it core/paths/do-it-paths.mjs. Companions vendor this file BYTE-IDENTICAL;
+// change it only here, then re-copy. Zero dependencies, Node >= 18, no writes except ensureDir.
+// Names no host: a host adapter maps its own project variable to DO_IT_PROJECT_DIR.
+
+
+
+
+const DO_IT_PATHS_VERSION = '1.0.0';
+const DO_IT_STAGES = ['prompt', 'plan', 'build', 'review', 'deploy', 'conclude', 'reconcile'];
+
+// stage -> kind -> { sub: path under home, legacy: old folder names (priority order), readOnly: legacy names never written }
+// kind '' is the stage folder itself.
+const DO_IT_LAYOUT = {
+  prompt: { '': { sub: 'prompt', legacy: [] } },
+  plan: { '': { sub: 'plan', legacy: ['.plan-it'] } },
+  build: {
+    '': { sub: 'build', legacy: [] },
+    state: { sub: 'build/state', legacy: ['.taskstate'], checkoutLocal: true },
+    reports: { sub: 'build/reports', legacy: ['.build-it-reports', '.fable-it-reports'], readOnly: ['.fable-it-reports'] },
+  },
+  review: {
+    '': { sub: 'review', legacy: [] },
+    state: { sub: 'review/state', legacy: ['.review-it'] },
+  },
+  deploy: { '': { sub: 'deploy', legacy: ['.deploy-it'] } },
+  conclude: { '': { sub: 'conclude', legacy: ['.conclude-it'] } },
+  reconcile: { '': { sub: 'reconcile', legacy: [] } },
+};
+
+// Entries another writer keeps inside a stage folder. They do not make that folder "in use" for the stage owner
+// (the spine writes plan/READINESS.json; an old `doctor --migrate` copied .plan-it into plan/plan-it).
+const DO_IT_FOREIGN_ENTRIES = { plan: ['READINESS.json', 'plan-it'] };
+
+function dipRealpath(p) {
+  try { return fs.realpathSync(p); } catch { return path.resolve(p); }
+}
+
+function dipEnv(opts) {
+  return (opts && opts.env) || process.env;
+}
+
+function dipGit(dir, env) {
+  try {
+    const out = cp.execFileSync('git', ['rev-parse', '--show-toplevel', '--git-common-dir'], {
+      cwd: dir,
+      env: { ...process.env, ...env },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).split('\n');
+    if (!out[0] || !out[1]) return null;
+    const top = dipRealpath(out[0].trim());
+    const common = dipRealpath(path.resolve(dir, out[1].trim()));
+    const main = path.basename(common) === '.git' ? path.dirname(common) : top;
+    return { top, main: dipRealpath(main) };
+  } catch {
+    return null;
+  }
+}
+
+// The anchor (CONTRACT 2): explicit opts.project, else DO_IT_PROJECT_DIR, else opts.cwd, else process.cwd().
+// Returns { project, cwd, git: {top, main} | null, cwdGit: {top, main} | null }.
+function resolveProject(opts = {}) {
+  const env = dipEnv(opts);
+  const cwd = dipRealpath(opts.cwd || process.cwd());
+  const raw = opts.project || env.DO_IT_PROJECT_DIR || cwd;
+  const project = dipRealpath(path.resolve(cwd, raw));
+  const git = dipGit(project, env);
+  const cwdGit = cwd === project ? git : dipGit(cwd, env);
+  return { project, cwd, git, cwdGit };
+}
+
+function dipBase(info) {
+  return info.git ? info.git.main : info.project;
+}
+
+// CONTRACT 2: DO_IT_HOME (resolved against the project) is the home itself; else <main checkout>/.do-it; else <project>/.do-it.
+function doItHome(opts = {}) {
+  return dipHome(resolveProject(opts), dipEnv(opts));
+}
+
+function dipHome(info, env) {
+  if (env.DO_IT_HOME) return dipRealpath(path.resolve(info.project, env.DO_IT_HOME));
+  return path.join(dipBase(info), '.do-it');
+}
+
+// The checkout that owns checkout-local files (build state): the checkout of the current directory when it belongs to
+// the same repository as the project (a worktree of it), else the project's own checkout, else the project.
+function dipCheckout(info) {
+  if (info.git && info.cwdGit && info.cwdGit.main === info.git.main) return info.cwdGit.top;
+  return info.git ? info.git.top : info.project;
+}
+
+function dipEntry(stage, kind) {
+  const s = DO_IT_LAYOUT[stage];
+  if (!s) throw new TypeError('do-it-paths: unknown stage ' + JSON.stringify(stage) + ' (one of ' + DO_IT_STAGES.join(', ') + ')');
+  const e = s[kind || ''];
+  if (!e) throw new TypeError('do-it-paths: stage ' + stage + ' has no kind ' + JSON.stringify(kind) + ' (kinds: ' + Object.keys(s).map((k) => k || '(none)').join(', ') + ')');
+  return e;
+}
+
+function dipStageDir(info, env, stage, kind) {
+  const e = dipEntry(stage, kind);
+  if (e.checkoutLocal && !env.DO_IT_HOME) return path.join(dipCheckout(info), '.do-it', e.sub);
+  return path.join(dipHome(info, env), e.sub);
+}
+
+function dipLegacy(info, stage, kind) {
+  const e = dipEntry(stage, kind);
+  const base = e.checkoutLocal ? dipCheckout(info) : dipBase(info);
+  return e.legacy.map((name) => path.join(base, name));
+}
+
+// CONTRACT 4: the new location of a stage folder. kind: undefined | 'state' | 'reports' (where the stage has one).
+function stageDir(stage, opts = {}) {
+  return dipStageDir(resolveProject(opts), dipEnv(opts), stage, opts.kind);
+}
+
+// CONTRACT 4: the old folders of a stage, priority order, for READ fallback. Build state is checkout-local, so its
+// old folder (.taskstate) is looked up in the same checkout as the new one.
+function legacyDirs(stage, opts = {}) {
+  return dipLegacy(resolveProject(opts), stage, opts.kind);
+}
+
+function dipIsDir(p) {
+  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+}
+
+// A stage folder is in use when it holds at least one entry the stage owner wrote (see DO_IT_FOREIGN_ENTRIES).
+function dipInUse(dir, stage) {
+  if (!dipIsDir(dir)) return false;
+  const foreign = DO_IT_FOREIGN_ENTRIES[stage] || [];
+  try { return fs.readdirSync(dir).some((n) => !foreign.includes(n)); } catch { return false; }
+}
+
+// CONTRACT 5: the ONE folder readers and writers use, decided per stage folder, never per file.
+//   new folder in use                    -> { dir: new, legacy: false }
+//   else first existing writable legacy  -> { dir: legacy, legacy: true }
+//   else                                 -> { dir: new, legacy: false }
+// A legacy name that is a link to the new folder (left by `do-it migrate`) counts as the new folder.
+// readOnly lists existing legacy folders that are read but never written (.fable-it-reports).
+function stageDirActive(stage, opts = {}) {
+  const info = resolveProject(opts);
+  const env = dipEnv(opts);
+  const e = dipEntry(stage, opts.kind);
+  const dir = dipStageDir(info, env, stage, opts.kind);
+  const legacy = dipLegacy(info, stage, opts.kind);
+  const ro = e.readOnly || [];
+  const readOnly = legacy.filter((p) => ro.includes(path.basename(p)) && dipIsDir(p) && dipRealpath(p) !== dipRealpath(dir));
+  if (dipInUse(dir, stage)) return { dir, legacy: false, readOnly };
+  for (const p of legacy) {
+    if (ro.includes(path.basename(p)) || !dipIsDir(p)) continue;
+    if (dipRealpath(p) === dipRealpath(dir)) return { dir, legacy: false, readOnly };
+    return { dir: p, legacy: true, readOnly };
+  }
+  return { dir, legacy: false, readOnly };
+}
+
+// CONTRACT 5 locks: a lock file (RUNLOCK, router.lock) is held when it exists in the new folder OR any legacy folder.
+// Returns the held path, or null.
+function heldLock(stage, file, opts = {}) {
+  const info = resolveProject(opts);
+  const dirs = [dipStageDir(info, dipEnv(opts), stage, opts.kind), ...dipLegacy(info, stage, opts.kind)];
+  for (const d of dirs) {
+    const p = path.join(d, file);
+    try { fs.lstatSync(p); return p; } catch { /* not here */ }
+  }
+  return null;
+}
+
+// CONTRACT 4/8: the session-history ledger, <main checkout or project>/.agents/history. Ignores DO_IT_HOME.
+function ledgerDir(opts = {}) {
+  return path.join(dipBase(resolveProject(opts)), '.agents', 'history');
+}
+
+// The only write: create a folder (and parents) when missing. Returns the folder.
+function ensureDir(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
 // ---- answer.mjs ----
 function answersPath(ctx, runId) { return path.join(runDir(ctx, runId), 'answers.json'); }
 function renderRecordPath(ctx, runId) { return path.join(runDir(ctx, runId), 'owner-pack.render.json'); }
@@ -560,21 +742,17 @@ function gitInfo(cwd, env) {
   }
 }
 
-// Home rule (ruling D7): DO_IT_HOME wins; else the main checkout of the git
-// repository (so every worktree shares one .do-it/); else the working directory.
+// Home rule (ruling D7, one-home CONTRACT 2): computed by core/paths/do-it-paths.mjs. DO_IT_HOME wins; else the
+// main checkout of the project's git repository (so every worktree shares one .do-it/); else the project folder.
+// The project is DO_IT_PROJECT_DIR (set by a host adapter) or the working directory. cwd, git and repo stay those
+// of the working directory: owner checks, evidence paths and .gitignore are about where the command runs.
 function makeCtx(opts) {
   const env = opts.env || process.env;
   const cwd = realpathSafe(opts.cwd || process.cwd());
-  const git = gitInfo(cwd, env);
-  let root;
-  let home;
-  if (env.DO_IT_HOME) {
-    root = realpathSafe(path.resolve(cwd, env.DO_IT_HOME));
-    home = root;
-  } else {
-    root = git ? git.main : cwd;
-    home = path.join(root, '.do-it');
-  }
+  const info = resolveProject({ cwd, env });
+  const git = info.cwdGit;
+  const home = doItHome({ cwd, env });
+  const root = env.DO_IT_HOME ? home : (info.git ? info.git.main : info.project);
   return {
     cwd,
     env,
