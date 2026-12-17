@@ -9,7 +9,7 @@
     {
       "name": "do-it",
       "source": "./plugins/do-it",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "One conductor for the whole *-it lifecycle.",
       "author": {
         "name": "DevOtts",
@@ -21,11 +21,12 @@
     {
       "name": "prompt-it",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/prompt-it",
-        "ref": "v1.0.0"
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/prompt-it.git",
+        "path": "plugins/prompt-it",
+        "ref": "v1.1.1"
       },
-      "version": "1.0.0",
+      "version": "1.1.1",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -36,11 +37,12 @@
     {
       "name": "plan-it",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/plan-it",
-        "ref": "v5.3.0"
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/plan-it.git",
+        "path": "plugins/plan-it",
+        "ref": "v5.4.0"
       },
-      "version": "5.3.0",
+      "version": "5.4.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -51,11 +53,12 @@
     {
       "name": "build-it",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/build-it",
-        "ref": "v4.2.0"
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/build-it.git",
+        "path": "plugins/build-it",
+        "ref": "v4.3.0"
       },
-      "version": "4.2.0",
+      "version": "4.3.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -66,11 +69,12 @@
     {
       "name": "review-it",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/review-it",
-        "ref": "v2.2.0"
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/review-it.git",
+        "path": "plugins/review-it",
+        "ref": "v2.3.0"
       },
-      "version": "2.2.0",
+      "version": "2.3.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -81,11 +85,12 @@
     {
       "name": "conclude-it",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/conclude-it",
-        "ref": "v2.2.0"
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/conclude-it.git",
+        "path": "plugins/conclude-it",
+        "ref": "v2.3.0"
       },
-      "version": "2.2.0",
+      "version": "2.3.0",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"
@@ -96,8 +101,9 @@
     {
       "name": "parallel-lifecycle",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/parallel-lifecycle",
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/parallel-lifecycle.git",
+        "path": "plugins/parallel-lifecycle",
         "ref": "v1.0.0"
       },
       "version": "1.0.0",
@@ -111,8 +117,9 @@
     {
       "name": "init-it",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/init-it",
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/init-it.git",
+        "path": "plugins/init-it",
         "ref": "v0.1.0"
       },
       "version": "0.1.0",
@@ -126,8 +133,9 @@
     {
       "name": "doc-it",
       "source": {
-        "source": "github",
-        "repo": "DevOtts/doc-it",
+        "source": "git-subdir",
+        "url": "https://github.com/DevOtts/doc-it.git",
+        "path": "plugins/doc-it",
         "ref": "v0.1.0"
       },
       "version": "0.1.0",
