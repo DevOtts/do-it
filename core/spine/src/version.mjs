@@ -1,1 +1,1 @@
-export const DO_IT_VERSION = '1.1.1';
+export const DO_IT_VERSION = '1.1.2';
