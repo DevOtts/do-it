@@ -34,7 +34,7 @@ do-it is the conductor above the *-it family. The spine (`do-it` CLI) is the onl
 
 ## Install the family
 
-If the host did not install the companions, run `do-it doctor --install`; it reads `core/companions.json`.
+If the host did not install the companions, run `do-it doctor --install --host <host>` (add `--dry-run` first to see the commands); it reads `companions.json`. Without `--host`, `doctor --install` installs only the `do-it` command.
 
 Optional companions (not installed by default; `do-it doctor --install --host <host> --dry-run` lists them):
 - doc-it: documentation rules and checks: source tiers, archive closeout, expiry, stale checkout.
