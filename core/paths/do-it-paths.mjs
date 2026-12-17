@@ -6,7 +6,7 @@ import cp from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const DO_IT_PATHS_VERSION = '1.1.0';
+export const DO_IT_PATHS_VERSION = '1.2.0';
 export const DO_IT_STAGES = ['prompt', 'plan', 'build', 'review', 'deploy', 'conclude', 'reconcile'];
 
 // stage -> kind -> { sub: path under home, legacy: old folder names (priority order), readOnly: legacy names never written }
@@ -108,10 +108,37 @@ function dipStageDir(info, env, stage, kind) {
   return path.join(dipHome(info, env), e.sub);
 }
 
+// The one-line notices a stage prints once per run when stageDirActive answers a legacy folder.
+export const DO_IT_NOTICE_LEGACY = 'legacy folder <dir> in use — run do-it migrate';
+export const DO_IT_NOTICE_NESTED = 'sub-project plan folder <dir> in use (do-it migrate leaves nested plan folders in place)';
+
+function dipInside(child, parent) {
+  return child.startsWith(parent + path.sep);
+}
+
+// Amendment A4: sub-projects keep their own .plan-it (<repo>/docs/.plan-it). For stage plan the NEAREST .plan-it
+// walking up from cwd wins. The walk stops below the project's main checkout (or project) when cwd is inside it,
+// else below cwd's own checkout toplevel; the root .plan-it itself is the ordinary legacy folder.
+function dipNestedPlan(info) {
+  const base = dipBase(info);
+  const stop = dipInside(info.cwd, base) ? base : (info.cwdGit ? info.cwdGit.top : null);
+  if (!stop || !dipInside(info.cwd, stop)) return null;
+  for (let d = info.cwd; dipInside(d, stop); d = path.dirname(d)) {
+    const p = path.join(d, '.plan-it');
+    if (dipIsDir(p)) return p;
+  }
+  return null;
+}
+
 function dipLegacy(info, stage, kind) {
   const e = dipEntry(stage, kind);
   const base = e.checkoutLocal ? dipCheckout(info) : dipBase(info);
-  return e.legacy.map((name) => path.join(base, name));
+  const out = e.legacy.map((name) => path.join(base, name));
+  if (stage === 'plan' && !kind) {
+    const nested = dipNestedPlan(info);
+    if (nested) out.unshift(nested);
+  }
+  return out;
 }
 
 // CONTRACT 4: the new location of a stage folder. kind: undefined | 'state' | 'reports' (where the stage has one).
@@ -143,11 +170,16 @@ function dipInUse(dir, stage) {
 //   else                                 -> { dir: new, legacy: false }
 // A legacy name that is a link to the new folder (left by `do-it migrate`) counts as the new folder.
 // readOnly lists existing legacy folders that are read but never written (.fable-it-reports).
+// Plan only (A4): a sub-project .plan-it nearest to cwd wins over everything -> { dir, legacy: true, nested: true }.
 export function stageDirActive(stage, opts = {}) {
   const info = resolveProject(opts);
   const env = dipEnv(opts);
   const e = dipEntry(stage, opts.kind);
   const dir = dipStageDir(info, env, stage, opts.kind);
+  if (stage === 'plan' && !opts.kind) {
+    const nested = dipNestedPlan(info);
+    if (nested) return { dir: nested, legacy: true, nested: true, readOnly: [] };
+  }
   const legacy = dipLegacy(info, stage, opts.kind);
   const ro = e.readOnly || [];
   const readOnly = legacy.filter((p) => ro.includes(path.basename(p)) && dipIsDir(p) && dipRealpath(p) !== dipRealpath(dir));
@@ -158,6 +190,12 @@ export function stageDirActive(stage, opts = {}) {
     return { dir: p, legacy: true, readOnly };
   }
   return { dir, legacy: false, readOnly };
+}
+
+// The notice for an active folder ({dir, legacy, nested} from stageDirActive), or null for a new folder.
+export function stageNotice(active) {
+  if (!active || !active.legacy) return null;
+  return (active.nested ? DO_IT_NOTICE_NESTED : DO_IT_NOTICE_LEGACY).replace('<dir>', active.dir);
 }
 
 // CONTRACT 5 locks: a lock file (RUNLOCK, router.lock) is held when it exists in the new folder OR any legacy folder.

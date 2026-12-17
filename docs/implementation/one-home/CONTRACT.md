@@ -190,4 +190,38 @@ x-<plugin>-<name>: ...                  # every family-specific key
 6. No personal info (public repos).
 
 ## Amendments
-(none)
+
+### A1 — fable-it reports keep a sub-folder (accepted 2026-12-17)
+`do-it migrate` moves `.fable-it-reports/` to `.do-it/build/reports/fable-it/`, not into `build/reports/` itself
+(their `lessons.md`/`report.md` collide with build-it's, as found on a real project), and leaves the link
+`.fable-it-reports -> .do-it/build/reports/fable-it`. Resolver unchanged: readers still get `.fable-it-reports` in
+`stageDirActive(...).readOnly`, and it resolves through the link.
+
+### A2 — readings of §2–§5 implemented by the resolver (accepted 2026-12-17)
+- R1 Anchor: explicit `project` option, else `DO_IT_PROJECT_DIR`, else the caller's `cwd`, else `process.cwd()`.
+- R2 A relative `DO_IT_HOME` resolves against the project folder.
+- R3 Build state follows the current checkout when it is a worktree of the project's repository, else the project's
+  checkout. With `DO_IT_HOME` set, build state is `<DO_IT_HOME>/build/state`.
+- R4 Legacy `.taskstate` is looked up in that same checkout; every other legacy folder under the main checkout (or
+  the project when not in git).
+- R5 "The new folder exists" means "in use": it holds at least one entry of the stage owner. For `plan`, only
+  plan-it's entries count (`*.state.json`, `state.json`, `SHARED-CONTEXT.md`, `SQUAD-BRIEF.md`, `brand.json`,
+  `archive/`, `done/`, `steps/`), because the spine also writes there. An empty new folder never switches a project.
+- R6 A legacy name that is a link to the new folder counts as the new folder.
+- R7 `.fable-it-reports` is never returned as `dir`; it is listed in a `readOnly` field of `stageDirActive`.
+- R8 An unknown stage or unsupported kind throws. Added helpers: `heldLock(stage, file, opts)` (lock in new or legacy
+  location), `stageNotice(active)` (the one-line notice), `resolveProject(opts)`.
+
+### A3 — migrate and `.agents/` (accepted 2026-12-17)
+`do-it migrate` touches `.agents/` only through the explicit `--ledger` step, which runs conclude-it's converter
+(`node <conclude-it>/skills/conclude-it/scripts/ledger.mjs convert --root R`, located by `DO_IT_CONCLUDE_CLI`), and
+never during `--dry-run`.
+
+### A4 — sub-project plan folders (accepted 2026-12-17; resolver 1.2.0)
+For stage `plan` only, the nearest `.plan-it/` walking up from cwd wins: the walk covers the folders strictly below
+the project's main checkout (or project) when cwd is inside it, else strictly below cwd's own checkout toplevel; the
+root `.plan-it/` stays the ordinary legacy folder. A nested folder returns `{ dir, legacy: true, nested: true }` with
+the notice `sub-project plan folder <dir> in use (do-it migrate leaves nested plan folders in place)`. `do-it migrate`
+never moves nested `.plan-it/` folders; it lists them as `nested — left in place` (not a blocker). Folders whose names
+start with `.` (legacy archives) and `node_modules` are not searched.
+

@@ -7,7 +7,7 @@ import { makeCtx } from './ctx.mjs';
 import { cmdDoctor } from './doctor.mjs';
 import { CliError, fail } from './errors.mjs';
 import { appendEvent } from './events.mjs';
-import { cleanStaleTmp } from './fs-atomic.mjs';
+import { appendLine, cleanStaleTmp } from './fs-atomic.mjs';
 import { cmdHandoff } from './handoff.mjs';
 import { cmdInit } from './init.mjs';
 import { adoptsUnattributed, renderBoard, readFinishLine, rowsForRun } from './finish-line.mjs';
@@ -31,7 +31,7 @@ import { advanceRunStatus, cleanReason, loadState, newRunId, newState, runDir, s
 import { gateVerify } from './verify.mjs';
 import { DO_IT_VERSION } from './version.mjs';
 
-export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'apply', 'no-links', 'ledger']);
+export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'apply', 'no-links', 'ledger', 'list-blockers']);
 export const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor', 'migrate'];
 
 export function parseArgs(argv) {
@@ -173,6 +173,12 @@ export function cmdStart(ctx, args) {
   const card = runCardWrite(ctx, state, session.id);
   if (card.card) out.ledger_card = card.card;
   if (card.error) out.ledger_card_error = card.error;
+  // conclude-it closes the stub by x-do-it-run, read from DO_IT_RUN_ID. A host that sources an env file before each
+  // command names it in DO_IT_ENV_FILE; the export then reaches every later command of the session.
+  out.env = { DO_IT_RUN_ID: runId };
+  if (typeof ctx.env.DO_IT_ENV_FILE === 'string' && ctx.env.DO_IT_ENV_FILE) {
+    try { appendLine(ctx.env.DO_IT_ENV_FILE, 'export DO_IT_RUN_ID=' + runId); out.env_file = ctx.env.DO_IT_ENV_FILE; } catch (e) { out.env_file_error = String(e && e.message ? e.message : e); }
+  }
   // the stop gate finds this run from any cwd the session stops in (CP-03 R3-S1-H7)
   const regErr = registerSessionRun(ctx, session.id, runId);
   if (regErr) out.session_registry_error = regErr;

@@ -17,8 +17,11 @@ export function shellQuote(v) {
   return "'" + String(v).replace(/'/g, "'\\''") + "'";
 }
 
+// DO_IT_ENV_FILE: the spine appends `export DO_IT_RUN_ID=<id>` to it at `do-it start`, so conclude-it and the
+// stages see the run id in every later Bash command of the session.
 export function envLines(env) {
   const lines = [`export DO_IT_SESSION_ENV=${SESSION_VAR}`];
+  if (env.CLAUDE_ENV_FILE && !env.DO_IT_ENV_FILE) lines.push(`export DO_IT_ENV_FILE=${shellQuote(env.CLAUDE_ENV_FILE)}`);
   if (env[PROJECT_VAR] && !env.DO_IT_PROJECT_DIR) lines.push(`export DO_IT_PROJECT_DIR=${shellQuote(env[PROJECT_VAR])}`);
   return lines.join('\n') + '\n';
 }

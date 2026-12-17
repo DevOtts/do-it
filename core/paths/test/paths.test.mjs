@@ -15,7 +15,7 @@ const TMP = fs.realpathSync(process.env.TMPDIR || '/tmp');
 
 test('P-01 golden vectors: JS module and Python port agree with vectors.json', (t) => {
   const r = runVectors({ vectorsFile: path.join(PATHS, 'vectors.json'), js, pyDir: PATHS, tmp: TMP });
-  assert.ok(r.cases >= 15, 'cases: ' + r.cases);
+  assert.ok(r.cases >= 19, 'cases: ' + r.cases);
   assert.deepEqual(r.failures, []);
   if (r.python !== 'ok') t.diagnostic('IMPLEMENTED-NOT-VERIFIED: python3 missing, Python port not run');
   else assert.ok(r.results.filter((x) => x.impl === 'py').length > 50);
@@ -68,4 +68,13 @@ test('P-04 the plugin carries a byte-identical copy of the module', () => {
   const canon = fs.readFileSync(path.join(PATHS, 'do-it-paths.mjs'));
   const copy = fs.readFileSync(path.join(ROOT, 'plugins', 'do-it', 'lib', 'do-it-paths.mjs'));
   assert.ok(canon.equals(copy));
+});
+
+test('P-05 notices: one text per state, same in both ports', (t) => {
+  assert.equal(js.stageNotice({ dir: '/p/.do-it/plan', legacy: false }), null);
+  assert.equal(js.stageNotice({ dir: '/p/.plan-it', legacy: true }), 'legacy folder /p/.plan-it in use — run do-it migrate');
+  assert.equal(js.stageNotice({ dir: '/p/docs/.plan-it', legacy: true, nested: true }), 'sub-project plan folder /p/docs/.plan-it in use (do-it migrate leaves nested plan folders in place)');
+  const r = cp.spawnSync('python3', ['-I', '-B', '-c', 'import sys,json; sys.path.insert(0, sys.argv[1]); import do_it_paths as m; print(json.dumps([m.stage_notice({"dir": "/p/.plan-it", "legacy": True}), m.stage_notice({"dir": "/p/docs/.plan-it", "legacy": True, "nested": True}), m.stage_notice({"dir": "x", "legacy": False})]))', PATHS], { encoding: 'utf8' });
+  if (r.status !== 0 && r.error) return t.skip('IMPLEMENTED-NOT-VERIFIED: python3 missing');
+  assert.deepEqual(JSON.parse(r.stdout), [js.stageNotice({ dir: '/p/.plan-it', legacy: true }), js.stageNotice({ dir: '/p/docs/.plan-it', legacy: true, nested: true }), null]);
 });

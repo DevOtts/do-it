@@ -156,14 +156,14 @@ Every stage of the family keeps its files in one `.do-it/` folder at the project
 
 `DO_IT_HOME` moves the whole home elsewhere. `DO_IT_PROJECT_DIR` names the project folder; the Claude Code adapter sets it, so a command run after a `cd` into a nested repo still finds the session's home. One resolver, `core/paths/do-it-paths.mjs` (with a Python port), computes every path, and each companion carries a byte-identical copy.
 
-A project that still has the old folders keeps working in them, one whole folder at a time, until you move it:
+A project that still has the old folders keeps working in them, one whole folder at a time, until you move it. A sub-project's own `.plan-it/` (say `docs/.plan-it/`) is used when you work inside that folder, and is never moved:
 
 ```
 node <plugin>/scripts/do-it.mjs migrate            # dry run: prints every move, writes nothing
 node <plugin>/scripts/do-it.mjs migrate --apply    # moves, leaves links at the old names, updates .gitignore
 ```
 
-`migrate --apply` uses `git mv` for tracked files and refuses while a build lock is held or a run is building. `scripts/okf-lint.mjs` checks that generated Markdown follows the OKF profile.
+`migrate --apply` uses `git mv` for tracked files and refuses while a build lock is held or a run is building; `migrate --list-blockers` shows what holds it up. `scripts/okf-lint.mjs` checks that generated Markdown follows the OKF profile.
 
 ## Token economy
 
