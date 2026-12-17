@@ -7,12 +7,13 @@ import { makeCtx } from './ctx.mjs';
 import { cmdDoctor } from './doctor.mjs';
 import { CliError, fail } from './errors.mjs';
 import { appendEvent } from './events.mjs';
-import { cleanStaleTmp } from './fs-atomic.mjs';
+import { appendLine, cleanStaleTmp } from './fs-atomic.mjs';
 import { cmdHandoff } from './handoff.mjs';
 import { cmdInit } from './init.mjs';
 import { adoptsUnattributed, renderBoard, readFinishLine, rowsForRun } from './finish-line.mjs';
 import { cmdMeter } from './meter.mjs';
 import { cmdNext, gateRoute } from './next.mjs';
+import { cmdOneHomeMigrate } from './one-home.mjs';
 import { gateBuild } from './readiness.mjs';
 import { cmdPack, openPackQuestions, packAppend } from './pack.mjs';
 import { cmdPark } from './park.mjs';
@@ -21,6 +22,7 @@ import { redactInit, redactValue } from './redact.mjs';
 import { cmdResume } from './resume.mjs';
 import { redactFlushEvents } from './secrets.mjs';
 import { route } from './router.mjs';
+import { runCardWrite } from './run-card.mjs';
 import { resolveSession } from './session.mjs';
 import { registerSessionRun } from './sessions.mjs';
 import { loadSettings } from './settings.mjs';
@@ -29,8 +31,8 @@ import { advanceRunStatus, cleanReason, loadState, newRunId, newState, runDir, s
 import { gateVerify } from './verify.mjs';
 import { DO_IT_VERSION } from './version.mjs';
 
-export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over']);
-export const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor'];
+export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'apply', 'no-links', 'ledger', 'list-blockers']);
+export const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor', 'migrate'];
 
 export function parseArgs(argv) {
   const out = { positionals: [], flags: {}, sets: [] };
@@ -89,6 +91,7 @@ export function dispatch(ctx, args) {
     case 'resume': return cmdResume(ctx, args);
     case 'park': return cmdPark(ctx, args);
     case 'pack': return cmdPack(ctx, args);
+    case 'migrate': return cmdOneHomeMigrate(ctx, args);
     default:
       throw fail('USAGE', 1, { message: 'unknown command', commands: COMMANDS });
   }
@@ -166,6 +169,16 @@ export function cmdStart(ctx, args) {
     appendEvent(ctx, runId, { event: 'route', stage: state.stage, host: state.host, verdict: routed.preset, detail: { rule: routed.rule, model_call: false } });
   }
   const out = { outcome: 'STARTED', exit: 0, run_id: runId, status: state.status, preset: state.preset, root: ctx.root, home: ctx.home };
+  // one-home CONTRACT 8: a draft Session Card in the ledger; conclude-it closes it. Never fails the start.
+  const card = runCardWrite(ctx, state, session.id);
+  if (card.card) out.ledger_card = card.card;
+  if (card.error) out.ledger_card_error = card.error;
+  // conclude-it closes the stub by x-do-it-run, read from DO_IT_RUN_ID. A host that sources an env file before each
+  // command names it in DO_IT_ENV_FILE; the export then reaches every later command of the session.
+  out.env = { DO_IT_RUN_ID: runId };
+  if (typeof ctx.env.DO_IT_ENV_FILE === 'string' && ctx.env.DO_IT_ENV_FILE) {
+    try { appendLine(ctx.env.DO_IT_ENV_FILE, 'export DO_IT_RUN_ID=' + runId); out.env_file = ctx.env.DO_IT_ENV_FILE; } catch (e) { out.env_file_error = String(e && e.message ? e.message : e); }
+  }
   // the stop gate finds this run from any cwd the session stops in (CP-03 R3-S1-H7)
   const regErr = registerSessionRun(ctx, session.id, runId);
   if (regErr) out.session_registry_error = regErr;

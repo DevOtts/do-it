@@ -141,41 +141,28 @@ test('T-S1-08 init is idempotent and writes no secrets [REAL]', () => {
   assert.deepEqual(readJson(files[0]).secrets, { provider: 'file', ref: '.secrets/' });
 });
 
-test('T-S1-09 doctor --migrate refuses with a run in flight (ruling D12)', () => {
+test('T-S1-09 doctor --migrate is retired (amendment 9): it copies and moves nothing and points at do-it migrate', () => {
   const repo = mkRepo();
   fs.mkdirSync(path.join(repo.dir, '.build-it-reports'));
   fs.writeFileSync(path.join(repo.dir, '.build-it-reports', 'a.md'), 'legacy\n');
-  const runId = startRun(repo, unit);
   const r = unit(repo, ['doctor', '--migrate']);
-  assert.equal(r.code, 1);
-  assert.equal(r.out.outcome, 'MIGRATE_REFUSED');
-  assert.equal(r.out.run_id, runId);
-  assert.ok(!fs.existsSync(path.join(repo.doIt, 'build')));
+  assert.equal(r.code, 2);
+  assert.equal(r.out.outcome, 'MIGRATE_RETIRED');
+  assert.match(r.out.message, /do-it migrate/);
+  assert.ok(!fs.existsSync(path.join(repo.doIt, 'build')) && !fs.existsSync(path.join(repo.doIt, 'migration.json')));
+  assert.equal(fs.readFileSync(path.join(repo.dir, '.build-it-reports', 'a.md'), 'utf8'), 'legacy\n');
 });
 
-test('T-S1-10 doctor --migrate copies, never moves [REAL]', () => {
+test('T-S1-10 doctor --migrate through the built CLI prints the pointer and writes nothing [REAL]', () => {
   const repo = mkRepo();
-  const bytes = Buffer.from([0, 1, 2, 250, 10, 13, 65]);
-  fs.mkdirSync(path.join(repo.dir, '.fable-it-reports'));
-  fs.writeFileSync(path.join(repo.dir, '.fable-it-reports', 'r1.md'), bytes);
   fs.mkdirSync(path.join(repo.dir, '.plan-it'));
   fs.writeFileSync(path.join(repo.dir, '.plan-it', 'x.json'), '{"a":1}\n');
   const r = real(repo, ['doctor', '--migrate']);
-  assert.equal(r.code, 0);
-  assert.equal(r.out.outcome, 'MIGRATED');
-  const manifest = readJson(path.join(repo.doIt, 'migration.json'));
-  assert.equal(manifest.files.length, 2);
-  for (const f of manifest.files) {
-    const orig = path.join(repo.dir, f.source);
-    const copy = path.join(repo.dir, f.dest);
-    assert.ok(fs.existsSync(orig) && fs.existsSync(copy));
-    assert.equal(f.sha256, sha(orig));
-    assert.equal(sha(copy), f.sha256);
-  }
-  assert.ok(fs.readFileSync(path.join(repo.dir, '.fable-it-reports', 'r1.md')).equals(bytes));
-  const again = real(repo, ['doctor', '--migrate']);
-  assert.equal(again.code, 0);
-  assert.equal(again.out.outcome, 'MIGRATE_NOOP');
+  assert.equal(r.code, 2, r.stdout + r.stderr);
+  assert.equal(r.out.outcome, 'MIGRATE_RETIRED');
+  assert.equal(r.out.use, 'do-it migrate');
+  assert.ok(!fs.existsSync(path.join(repo.doIt, 'plan')));
+  assert.ok(fs.existsSync(path.join(repo.dir, '.plan-it', 'x.json')));
 });
 
 test('T-S1-11 doctor --install places the single file [REAL]', () => {

@@ -9,6 +9,237 @@ import { fileURLToPath } from 'node:url';
 
 const EMBEDDED_SCHEMAS = {"answers.schema.json":{"$id":"do-it-answers/1","title":"answers.json: the parsed owner reply, deterministic (no timestamps)","type":"object","required":["pack_id","answers","pending","complete"],"properties":{"pack_id":{"type":"string","minLength":1},"complete":{"type":"boolean"},"pending":{"type":"array","items":{"type":"integer","minimum":1}},"answers":{"type":"array","items":{"type":"object","required":["n","answer","source","free_text"],"properties":{"n":{"type":"integer","minimum":1},"answer":{"type":"string"},"source":{"enum":["reply","recommendation","default"]},"free_text":{"type":"boolean"}},"additionalProperties":false}}},"additionalProperties":false},"do-it-state.1.schema.json":{"$id":"do-it-state/1","title":"do-it run state (written only by the spine)","type":"object","required":["schema","run_id","preset","request","status","size","host","stage","slices","gates","handoffs","stop_refusals","review","created_at","updated_at"],"properties":{"schema":{"const":"do-it-state/1"},"run_id":{"type":"string","minLength":1},"preset":{"type":["string","null"]},"request":{"type":"string"},"status":{"enum":["INTAKE","PLANNING","AWAIT_RATIFY","BUILDING","VERIFYING","REVIEWING","FIXING","DEPLOYING","PROVING","CONCLUDING","DONE","NEEDS_HUMAN","PARKED","BLOCKED","FAILED","PARTIAL_FAILURE","ROLLED_BACK","ESCALATED"]},"size":{"type":["integer","string","null"]},"host":{"type":["string","null"]},"stage":{"type":["string","null"]},"slices":{"type":"array","items":{"type":"object","required":["id","status"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"wave":{"type":["string","null"]},"status":{"type":"string"},"attempts":{"type":"integer","minimum":0},"escalations":{"type":"integer","minimum":0}}}},"gates":{"type":"object"},"handoffs":{"type":"integer","minimum":0},"stop_refusals":{"type":"integer","minimum":0},"review":{"type":"object","required":["round","exit"],"properties":{"round":{"type":"integer","minimum":0},"exit":{"type":["string","null"]}}},"created_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1},"ceiling":{"type":["string","object","null"]},"park":{"type":["object","null"]},"handoff_state":{"type":["string","object","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"deploy":{"type":["object","null"]},"last_journal":{"type":["string","null"]}}},"events.schema.json":{"$id":"do-it-event/1","title":"events.jsonl row (trace fields frozen for v2 exporters)","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"detail":{"type":["object","string","null"]}},"additionalProperties":false},"finish-line.schema.json":{"$id":"do-it-finish-line/1","title":"finish-line.json: rows that must all become terminal","type":"object","required":["rows"],"properties":{"rows":{"type":"array","items":{"type":"object","required":["id","kind","state"],"properties":{"id":{"type":"string","minLength":1},"kind":{"enum":["wave","package","dod"]},"state":{"enum":["OPEN","DONE","PARKED","BLOCKED"]},"evidence":{"type":["string","null"]},"owner_question":{"type":["string","null"]},"reason":{"type":["string","null"]},"archived_to":{"type":["string","null"]},"run_id":{"type":["string","null"]}}}}}},"gate-manifest.1.schema.json":{"$id":"do-it-gate-manifest/1","title":"rtg-manifest/1: the per-run manifest a gate run hands to its runner adapter (names, paths, digests, HMACs; never a value)","type":"object","required":["schema","run_id","scope","leg","clean","runner","lines","components","hashes","wide_patterns","wide_hits","wide_all","tree","dirty","never","env_names","env_files"],"additionalProperties":false,"properties":{"schema":{"const":"rtg-manifest/1"},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"scope":{"enum":["edit","push","train","nightly"]},"leg":{"type":"string","minLength":1},"clean":{"type":"boolean"},"runner":{"enum":["jest","pytest","vitest"]},"lines":{"type":"array","items":{"type":"string","minLength":1}},"argv_sha":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"}}},"hashes":{"type":"object","additionalProperties":{"type":"string","pattern":"^([0-9a-f]{64}|-)$"}},"wide_patterns":{"type":"object","required":["node","python"],"additionalProperties":false,"properties":{"node":{"type":"string"},"python":{"type":"string"}}},"wide_hits":{"type":"array","items":{"type":"string"}},"wide_all":{"type":"boolean"},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"},"dirty":{"type":"array","items":{"type":"string"}},"never":{"type":"array","items":{"type":"string"}},"env_names":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}},"platform_expect":{"type":["array","null"],"items":{"type":"string"}},"store_dir":{"type":["string","null"]},"reason":{"type":["string","null"]}}},"gate-result.1.schema.json":{"$id":"do-it-gate-result/1","title":"gate results store row (one canonical JSON line of results.jsonl)","type":"object","required":["schema","type","run_id","at","crc"],"additionalProperties":false,"properties":{"schema":{"const":"do-it-gate-result/1"},"type":{"enum":["start","finish","run_start","run_end","clean"]},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"at":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"},"file":{"type":"string","minLength":1},"leg":{"type":"string","minLength":1,"pattern":"^[A-Za-z0-9_.:-]+$"},"scope":{"enum":["edit","push","train","nightly"]},"key":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"runner":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":"string","pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":"string","pattern":"^[0-9a-f]{64}$"},"deps":{"type":"string","pattern":"^[0-9a-f]{64}$"},"class":{"enum":["NARROW","WIDE"]},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},"result":{"enum":["PASS","FAIL","SKIPPED","DESELECTED"]},"retried":{"type":"boolean"},"counts":{"type":"object","required":["passed","failed","skipped","pending"],"additionalProperties":false,"properties":{"passed":{"type":"integer","minimum":0},"failed":{"type":"integer","minimum":0},"skipped":{"type":"integer","minimum":0},"pending":{"type":"integer","minimum":0}}},"exec_error":{"type":"boolean"},"duration_ms":{"type":"integer","minimum":0},"failure_ref":{"type":["string","null"],"pattern":"^failures/[0-9a-f]{64}\\.txt$"},"clean":{"type":"boolean"},"tree_dirty":{"type":"boolean"},"tainted":{"type":"boolean"},"reason":{"type":["string","null"]},"verdict":{"type":"string","pattern":"^[A-Z][A-Z_]*$"},"pid":{"type":"integer","minimum":1},"pid_start":{"type":["string","null"]},"crc":{"type":"string","pattern":"^[0-9a-f]{16}$"}}},"it-result.1.schema.json":{"$id":"it-result/1","title":"Result file every stage writes as its last act","type":"object","required":["schema","stage","run_id","status","exit_code"],"properties":{"schema":{"const":"it-result/1"},"stage":{"enum":["prompt-it","plan-it","build-it","review-it","deploy-it","conclude-it","reconcile-it"]},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"version":{"type":["string","null"]},"head_sha":{"type":["string","null"]},"status":{"enum":["ok","needs_human","blocked","failed","context_reset","usage_limit"]},"exit_code":{"type":"integer","minimum":0,"maximum":3},"verdicts":{"type":"array","items":{"type":"object","required":["row","verdict"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"real":{"type":"boolean"}}}},"reason":{"type":["string","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"next":{"type":["object","null"]},"pending_human":{"type":["object","null"]},"artifacts":{"type":"array","items":{"type":"object","required":["path"],"properties":{"path":{"type":"string"},"kind":{"type":["string","null"]},"sha256":{"type":["string","null"]}}}},"resume":{"type":["object","null"]},"tokens":{"type":["object","null"]},"rollback":{"type":"boolean"},"legs":{"type":"array","items":{"type":"object","required":["leg","state"],"properties":{"leg":{"type":"string","minLength":1},"state":{"enum":["DEPLOYED_VERIFIED","DEPLOYED_UNVERIFIED","HELD","FAILED","NEEDS_HUMAN","ROLLED_BACK","ROLLBACK_FAILED"]},"evidence":{"type":["string","null"]},"compensate":{"type":["string","object","array","null"]}}}}}},"ledger.schema.json":{"$id":"do-it-ledger/1","title":"ledger.json: latest verdict and evidence per DoD row","type":"object","required":["schema","run_id","rows"],"properties":{"schema":{"const":"do-it-ledger/1"},"run_id":{"type":"string","minLength":1},"rows":{"type":"array","items":{"type":"object","required":["row","verdict","evidence","evidence_sha256","real","recorded_at","updated_at"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"evidence_path":{"type":["string","null"]},"evidence_sha256":{"type":["string","null"]},"real":{"type":"boolean"},"reason":{"type":["string","null"]},"recorded_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1}}}}}},"owner-pack.schema.json":{"$id":"do-it-owner-pack/1","title":"owner-pack.json: the single set of questions for the human","type":"object","required":["pack_id","run_id","questions","created_at"],"properties":{"pack_id":{"type":["string","null"]},"run_id":{"type":"string","minLength":1},"created_at":{"type":"string","minLength":1},"questions":{"type":"array","items":{"type":"object","required":["n","kind","text","options","recommendation","default","reversible"],"properties":{"n":{"type":"integer","minimum":1},"kind":{"type":"string","minLength":1},"text":{"type":"string","minLength":1},"options":{"type":"array","items":{"type":"string"}},"recommendation":{"type":["string","null"]},"default":{"type":["string","null"]},"reversible":{"type":"boolean"},"source":{"type":"string","minLength":1},"status":{"enum":["withdrawn"]},"withdrawn_at":{"type":"string"},"withdrawn_reason":{"type":"string"}},"additionalProperties":false}}},"additionalProperties":false},"readiness.schema.json":{"$id":"do-it-readiness/1","title":"plan/READINESS.json: the verdict that lets a build start (G-8)","type":"object","required":["decisions","preflight"],"properties":{"decisions":{"type":["array","object"]},"preflight":{"type":"object","required":["passed"],"properties":{"passed":{"type":"boolean"}}},"credentials":{"type":"array","items":{"type":"string","minLength":1}},"owner_dependent_slices":{"type":"integer","minimum":0},"review_checkpoints":{"type":"object","required":["schema","count","checkpoints"],"properties":{"schema":{"const":"review-checkpoints/1"},"count":{"type":"integer","minimum":0},"level":{"enum":["none","light","standard","heightened","full"]},"checkpoints":{"type":"array","items":{"type":"object","required":["id","kind","evidence"],"properties":{"id":{"type":"string","pattern":"^CP-\\d{2}$"},"kind":{"enum":["phase","wave","adversarial","pre-merge","pre-release"]},"evidence":{"type":"string","minLength":1},"at":{"type":"string"},"review":{"type":"string"},"blocks":{"type":"string"},"gates":{"type":"array","minItems":1,"items":{"enum":["dependents","promotion","merge","release"]}},"covers":{"type":"array","items":{"type":"string","minLength":1}}}}}}},"slices":{"type":"array","items":{"type":"object","required":["id"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"class":{"enum":["deterministic","gather","implementation","hard",null]},"depends_on":{"type":"array","items":{"type":"string"}},"wave":{"type":["string","null"]},"depends_on_owner_answer":{"type":"boolean"}}}}}},"settings.schema.json":{"$id":"do-it-settings/1","title":"do-it settings (workspace, global or merged)","type":"object","additionalProperties":false,"properties":{"version":{"const":1},"interaction":{"type":"object","additionalProperties":false,"properties":{"owner_pack":{"enum":["auto","native","html","markdown"]},"fallback":{"type":"array","items":{"enum":["native","html","markdown"]}}}},"host":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1},"alias":{"type":["string","null"]}}},"isolation":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1}}},"state":{"type":"object","properties":{"backend":{"type":"string","minLength":1}},"additionalProperties":{"type":"object"}},"secrets":{"type":"object","additionalProperties":false,"properties":{"provider":{"enum":["file","env","aws-secrets-manager","onepassword","1password"]},"ref":{"type":"string"}}},"handoff":{"type":"object","additionalProperties":false,"properties":{"mode":{"enum":["auto","ask"]},"max_per_run":{"type":"integer","minimum":1}}},"review":{"type":"object","additionalProperties":false,"properties":{"max_rounds":{"type":"integer","minimum":1},"cost_cap_tokens":{"type":"integer","minimum":1}}},"tiers":{"type":"object","additionalProperties":false,"properties":{"T1":{"type":"string"},"T2":{"type":"string"},"T3":{"type":"string"}}},"ceilings":{"type":"object","additionalProperties":false,"properties":{"warn_tokens":{"type":"integer","minimum":0},"warn_pct":{"type":"number","minimum":0,"maximum":100},"block_tokens":{"type":"integer","minimum":0},"block_pct":{"type":"number","minimum":0,"maximum":100}}},"stop_gate":{"type":"object","additionalProperties":false,"properties":{"patience":{"type":"integer","minimum":0}}},"observability":{"type":"object","additionalProperties":false,"properties":{"provider":{"type":"string","minLength":1}}},"gates":{"type":"object","additionalProperties":false,"properties":{"on_push":{"type":["string","null"],"minLength":1},"on_train_complete":{"type":["string","null"],"minLength":1},"nightly":{"type":["string","null"],"minLength":1},"peak_mb":{"type":["integer","null"],"minimum":1},"reuse":{"type":"object","additionalProperties":false,"properties":{"core":{"type":"array","items":{"type":"string"}},"always_run":{"type":"array","items":{"type":"string"}},"never_reuse":{"type":"array","items":{"type":"string"}},"env":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}}}},"queue":{"type":"object","additionalProperties":false,"properties":{"budget_pct":{"type":["integer","null"],"minimum":1,"maximum":90},"timeout_s":{"type":["integer","null"],"minimum":1},"swap_used_max_mb":{"type":["integer","null"],"minimum":0}}}}}}},"token-meter.schema.json":{"$id":"do-it-token-meter/1","title":"token-meter.jsonl row: the event fields plus usage fields","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict","tokens_in","tokens_out","cache_read","cache_write","estimated","source"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"tokens_in":{"type":["integer","null"],"minimum":0},"tokens_out":{"type":["integer","null"],"minimum":0},"cache_read":{"type":["integer","null"],"minimum":0},"cache_write":{"type":["integer","null"],"minimum":0},"estimated":{"type":"boolean"},"source":{"enum":["provider","estimate","unknown"]},"extra":{"type":["object","null"]}},"additionalProperties":false}};
 
+// ---- paths/do-it-paths.mjs ----
+// do-it-paths: where every *-it stage keeps its files in a project (one-home CONTRACT sections 2-5).
+// Canonical source: do-it core/paths/do-it-paths.mjs. Companions vendor this file BYTE-IDENTICAL;
+// change it only here, then re-copy. Zero dependencies, Node >= 18, no writes except ensureDir.
+// Names no host: a host adapter maps its own project variable to DO_IT_PROJECT_DIR.
+
+
+
+
+const DO_IT_PATHS_VERSION = '1.3.0';
+const DO_IT_STAGES = ['prompt', 'plan', 'build', 'review', 'deploy', 'conclude', 'reconcile'];
+
+// stage -> kind -> { sub: path under home, legacy: old folder names (priority order), readOnly: legacy names never written }
+// kind '' is the stage folder itself.
+const DO_IT_LAYOUT = {
+  prompt: { '': { sub: 'prompt', legacy: [] } },
+  plan: { '': { sub: 'plan', legacy: ['.plan-it'] } },
+  build: {
+    '': { sub: 'build', legacy: [] },
+    state: { sub: 'build/state', legacy: ['.taskstate'], checkoutLocal: true },
+    reports: { sub: 'build/reports', legacy: ['.build-it-reports', '.fable-it-reports'], readOnly: ['.fable-it-reports'] },
+  },
+  review: {
+    '': { sub: 'review', legacy: [] },
+    state: { sub: 'review/state', legacy: ['.review-it'] },
+  },
+  deploy: { '': { sub: 'deploy', legacy: ['.deploy-it'] } },
+  conclude: { '': { sub: 'conclude', legacy: ['.conclude-it'] } },
+  reconcile: { '': { sub: 'reconcile', legacy: [] } },
+};
+
+// Stage folders other writers share: only these entries (the stage owner's own files) make the new folder "in use".
+// The spine keeps READINESS.json, DECISIONS.md, reviews/ and more in plan/, which must not pull plan-it off .plan-it/.
+// A stage without an entry here: any entry counts.
+const DO_IT_OWNED_ENTRIES = {
+  plan: { names: ['state.json', 'SHARED-CONTEXT.md', 'SQUAD-BRIEF.md', 'brand.json', 'archive', 'done', 'steps'], suffixes: ['.state.json'] },
+};
+
+function dipRealpath(p) {
+  try { return fs.realpathSync(p); } catch { return path.resolve(p); }
+}
+
+function dipEnv(opts) {
+  return (opts && opts.env) || process.env;
+}
+
+function dipGit(dir, env) {
+  try {
+    const out = cp.execFileSync('git', ['rev-parse', '--show-toplevel', '--git-common-dir'], {
+      cwd: dir,
+      env: { ...process.env, ...env },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).split('\n');
+    if (!out[0] || !out[1]) return null;
+    const top = dipRealpath(out[0].trim());
+    const common = dipRealpath(path.resolve(dir, out[1].trim()));
+    const main = path.basename(common) === '.git' ? path.dirname(common) : top;
+    return { top, main: dipRealpath(main) };
+  } catch {
+    return null;
+  }
+}
+
+// The anchor (CONTRACT 2): explicit opts.project, else DO_IT_PROJECT_DIR, else opts.cwd, else process.cwd().
+// Amendment A5: DO_IT_PROJECT_DIR anchors only when cwd is outside git or in the SAME repository as the project.
+// When cwd is in another repository (a nested or sibling repo after a `cd`), cwd's repository wins, so every repo
+// keeps its own home (D7). An explicit opts.project always wins (callers that name a repo on purpose).
+// Returns { project, cwd, git: {top, main} | null, cwdGit: {top, main} | null }.
+function resolveProject(opts = {}) {
+  const env = dipEnv(opts);
+  const cwd = dipRealpath(opts.cwd || process.cwd());
+  const raw = opts.project || env.DO_IT_PROJECT_DIR || cwd;
+  let project = dipRealpath(path.resolve(cwd, raw));
+  let git = dipGit(project, env);
+  let cwdGit = cwd === project ? git : dipGit(cwd, env);
+  if (!opts.project && project !== cwd && cwdGit && (!git || git.main !== cwdGit.main)) {
+    project = cwd;
+    git = cwdGit;
+  }
+  return { project, cwd, git, cwdGit };
+}
+
+function dipBase(info) {
+  return info.git ? info.git.main : info.project;
+}
+
+// CONTRACT 2: DO_IT_HOME (resolved against the project) is the home itself; else <main checkout>/.do-it; else <project>/.do-it.
+function doItHome(opts = {}) {
+  return dipHome(resolveProject(opts), dipEnv(opts));
+}
+
+function dipHome(info, env) {
+  if (env.DO_IT_HOME) return dipRealpath(path.resolve(info.project, env.DO_IT_HOME));
+  return path.join(dipBase(info), '.do-it');
+}
+
+// The checkout that owns checkout-local files (build state): the checkout of the current directory when it belongs to
+// the same repository as the project (a worktree of it), else the project's own checkout, else the project.
+function dipCheckout(info) {
+  if (info.git && info.cwdGit && info.cwdGit.main === info.git.main) return info.cwdGit.top;
+  return info.git ? info.git.top : info.project;
+}
+
+function dipEntry(stage, kind) {
+  const s = DO_IT_LAYOUT[stage];
+  if (!s) throw new TypeError('do-it-paths: unknown stage ' + JSON.stringify(stage) + ' (one of ' + DO_IT_STAGES.join(', ') + ')');
+  const e = s[kind || ''];
+  if (!e) throw new TypeError('do-it-paths: stage ' + stage + ' has no kind ' + JSON.stringify(kind) + ' (kinds: ' + Object.keys(s).map((k) => k || '(none)').join(', ') + ')');
+  return e;
+}
+
+function dipStageDir(info, env, stage, kind) {
+  const e = dipEntry(stage, kind);
+  if (e.checkoutLocal && !env.DO_IT_HOME) return path.join(dipCheckout(info), '.do-it', e.sub);
+  return path.join(dipHome(info, env), e.sub);
+}
+
+// The one-line notices a stage prints once per run when stageDirActive answers a legacy folder.
+const DO_IT_NOTICE_LEGACY = 'legacy folder <dir> in use — run do-it migrate';
+const DO_IT_NOTICE_NESTED = 'sub-project plan folder <dir> in use (do-it migrate leaves nested plan folders in place)';
+
+function dipInside(child, parent) {
+  return child.startsWith(parent + path.sep);
+}
+
+// Amendment A4: sub-projects keep their own .plan-it (<repo>/docs/.plan-it). For stage plan the NEAREST .plan-it
+// walking up from cwd wins. The walk stops below the project's main checkout (or project) when cwd is inside it,
+// else below cwd's own checkout toplevel; the root .plan-it itself is the ordinary legacy folder.
+function dipNestedPlan(info) {
+  const base = dipBase(info);
+  const stop = dipInside(info.cwd, base) ? base : (info.cwdGit ? info.cwdGit.top : null);
+  if (!stop || !dipInside(info.cwd, stop)) return null;
+  for (let d = info.cwd; dipInside(d, stop); d = path.dirname(d)) {
+    const p = path.join(d, '.plan-it');
+    if (dipIsDir(p)) return p;
+  }
+  return null;
+}
+
+function dipLegacy(info, stage, kind) {
+  const e = dipEntry(stage, kind);
+  const base = e.checkoutLocal ? dipCheckout(info) : dipBase(info);
+  const out = e.legacy.map((name) => path.join(base, name));
+  if (stage === 'plan' && !kind) {
+    const nested = dipNestedPlan(info);
+    if (nested) out.unshift(nested);
+  }
+  return out;
+}
+
+// CONTRACT 4: the new location of a stage folder. kind: undefined | 'state' | 'reports' (where the stage has one).
+function stageDir(stage, opts = {}) {
+  return dipStageDir(resolveProject(opts), dipEnv(opts), stage, opts.kind);
+}
+
+// CONTRACT 4: the old folders of a stage, priority order, for READ fallback. Build state is checkout-local, so its
+// old folder (.taskstate) is looked up in the same checkout as the new one.
+function legacyDirs(stage, opts = {}) {
+  return dipLegacy(resolveProject(opts), stage, opts.kind);
+}
+
+function dipIsDir(p) {
+  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+}
+
+// A stage folder is in use when it holds at least one entry the stage owner wrote (see DO_IT_OWNED_ENTRIES).
+function dipInUse(dir, stage) {
+  if (!dipIsDir(dir)) return false;
+  const own = DO_IT_OWNED_ENTRIES[stage];
+  const mine = (n) => !own || own.names.includes(n) || own.suffixes.some((s) => n.endsWith(s));
+  try { return fs.readdirSync(dir).some(mine); } catch { return false; }
+}
+
+// CONTRACT 5: the ONE folder readers and writers use, decided per stage folder, never per file.
+//   new folder in use                    -> { dir: new, legacy: false }
+//   else first existing writable legacy  -> { dir: legacy, legacy: true }
+//   else                                 -> { dir: new, legacy: false }
+// A legacy name that is a link to the new folder (left by `do-it migrate`) counts as the new folder.
+// readOnly lists existing legacy folders that are read but never written (.fable-it-reports).
+// Plan only (A4): a sub-project .plan-it nearest to cwd wins over everything -> { dir, legacy: true, nested: true }.
+function stageDirActive(stage, opts = {}) {
+  const info = resolveProject(opts);
+  const env = dipEnv(opts);
+  const e = dipEntry(stage, opts.kind);
+  const dir = dipStageDir(info, env, stage, opts.kind);
+  if (stage === 'plan' && !opts.kind) {
+    const nested = dipNestedPlan(info);
+    if (nested) return { dir: nested, legacy: true, nested: true, readOnly: [] };
+  }
+  const legacy = dipLegacy(info, stage, opts.kind);
+  const ro = e.readOnly || [];
+  const readOnly = legacy.filter((p) => ro.includes(path.basename(p)) && dipIsDir(p) && dipRealpath(p) !== dipRealpath(dir));
+  if (dipInUse(dir, stage)) return { dir, legacy: false, readOnly };
+  for (const p of legacy) {
+    if (ro.includes(path.basename(p)) || !dipIsDir(p)) continue;
+    if (dipRealpath(p) === dipRealpath(dir)) return { dir, legacy: false, readOnly };
+    return { dir: p, legacy: true, readOnly };
+  }
+  return { dir, legacy: false, readOnly };
+}
+
+// The notice for an active folder ({dir, legacy, nested} from stageDirActive), or null for a new folder.
+function stageNotice(active) {
+  if (!active || !active.legacy) return null;
+  return (active.nested ? DO_IT_NOTICE_NESTED : DO_IT_NOTICE_LEGACY).replace('<dir>', active.dir);
+}
+
+// CONTRACT 5 locks: a lock file (RUNLOCK, router.lock) is held when it exists in the new folder OR any legacy folder.
+// Returns the held path, or null.
+function heldLock(stage, file, opts = {}) {
+  const info = resolveProject(opts);
+  const dirs = [dipStageDir(info, dipEnv(opts), stage, opts.kind), ...dipLegacy(info, stage, opts.kind)];
+  for (const d of dirs) {
+    const p = path.join(d, file);
+    try { fs.lstatSync(p); return p; } catch { /* not here */ }
+  }
+  return null;
+}
+
+// CONTRACT 4/8: the session-history ledger, <main checkout or project>/.agents/history. Ignores DO_IT_HOME.
+function ledgerDir(opts = {}) {
+  return path.join(dipBase(resolveProject(opts)), '.agents', 'history');
+}
+
+// The only write: create a folder (and parents) when missing. Returns the folder.
+function ensureDir(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
 // ---- answer.mjs ----
 function answersPath(ctx, runId) { return path.join(runDir(ctx, runId), 'answers.json'); }
 function renderRecordPath(ctx, runId) { return path.join(runDir(ctx, runId), 'owner-pack.render.json'); }
@@ -244,8 +475,8 @@ function gateCeiling(ctx, args) {
 }
 
 // ---- cli.mjs ----
-const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over']);
-const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor'];
+const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'apply', 'no-links', 'ledger', 'list-blockers']);
+const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor', 'migrate'];
 
 function parseArgs(argv) {
   const out = { positionals: [], flags: {}, sets: [] };
@@ -304,6 +535,7 @@ function dispatch(ctx, args) {
     case 'resume': return cmdResume(ctx, args);
     case 'park': return cmdPark(ctx, args);
     case 'pack': return cmdPack(ctx, args);
+    case 'migrate': return cmdOneHomeMigrate(ctx, args);
     default:
       throw fail('USAGE', 1, { message: 'unknown command', commands: COMMANDS });
   }
@@ -381,6 +613,16 @@ function cmdStart(ctx, args) {
     appendEvent(ctx, runId, { event: 'route', stage: state.stage, host: state.host, verdict: routed.preset, detail: { rule: routed.rule, model_call: false } });
   }
   const out = { outcome: 'STARTED', exit: 0, run_id: runId, status: state.status, preset: state.preset, root: ctx.root, home: ctx.home };
+  // one-home CONTRACT 8: a draft Session Card in the ledger; conclude-it closes it. Never fails the start.
+  const card = runCardWrite(ctx, state, session.id);
+  if (card.card) out.ledger_card = card.card;
+  if (card.error) out.ledger_card_error = card.error;
+  // conclude-it closes the stub by x-do-it-run, read from DO_IT_RUN_ID. A host that sources an env file before each
+  // command names it in DO_IT_ENV_FILE; the export then reaches every later command of the session.
+  out.env = { DO_IT_RUN_ID: runId };
+  if (typeof ctx.env.DO_IT_ENV_FILE === 'string' && ctx.env.DO_IT_ENV_FILE) {
+    try { appendLine(ctx.env.DO_IT_ENV_FILE, 'export DO_IT_RUN_ID=' + runId); out.env_file = ctx.env.DO_IT_ENV_FILE; } catch (e) { out.env_file_error = String(e && e.message ? e.message : e); }
+  }
   // the stop gate finds this run from any cwd the session stops in (CP-03 R3-S1-H7)
   const regErr = registerSessionRun(ctx, session.id, runId);
   if (regErr) out.session_registry_error = regErr;
@@ -560,26 +802,26 @@ function gitInfo(cwd, env) {
   }
 }
 
-// Home rule (ruling D7): DO_IT_HOME wins; else the main checkout of the git
-// repository (so every worktree shares one .do-it/); else the working directory.
+// Home rule (ruling D7, one-home CONTRACT 2): computed by core/paths/do-it-paths.mjs. DO_IT_HOME wins; else the
+// main checkout of the project's git repository (so every worktree shares one .do-it/); else the project folder.
+// The project is DO_IT_PROJECT_DIR (set by a host adapter) or the working directory. cwd, git and repo stay those
+// of the working directory: owner checks, evidence paths and .gitignore are about where the command runs.
 function makeCtx(opts) {
   const env = opts.env || process.env;
   const cwd = realpathSafe(opts.cwd || process.cwd());
-  const git = gitInfo(cwd, env);
-  let root;
-  let home;
-  if (env.DO_IT_HOME) {
-    root = realpathSafe(path.resolve(cwd, env.DO_IT_HOME));
-    home = root;
-  } else {
-    root = git ? git.main : cwd;
-    home = path.join(root, '.do-it');
-  }
+  const info = resolveProject({ cwd, env });
+  const git = info.cwdGit;
+  const home = doItHome({ cwd, env });
+  const root = env.DO_IT_HOME ? home : (info.git ? info.git.main : info.project);
+  // the checkout that holds the project's home: the working directory's own checkout when it belongs to the
+  // project's repository (equal to repo when no DO_IT_PROJECT_DIR is set), else the project's checkout
+  const projectRepo = info.git ? (git && git.main === info.git.main ? git.top : info.git.top) : info.project;
   return {
     cwd,
     env,
     git,
     repo: git ? git.top : cwd,
+    projectRepo,
     root,
     home,
     userHome: env.HOME || os.homedir(),
@@ -591,7 +833,15 @@ function makeCtx(opts) {
 function cmdDoctor(ctx, args) {
   const f = args.flags;
   if (f.install) return typeof f.host === 'string' ? cmdInstallCompanions(ctx, args) : cmdInstall(ctx, args);
-  if (f.migrate) return cmdMigrate(ctx);
+  // Amendment 9: the old copy-only migration (D12) is retired. It copies nothing and points at the command that moves.
+  if (f.migrate) {
+    return {
+      outcome: 'MIGRATE_RETIRED',
+      exit: 2,
+      message: 'doctor --migrate is retired and copies nothing. Use `do-it migrate` (dry run: prints every move) and then `do-it migrate --apply`.',
+      use: 'do-it migrate',
+    };
+  }
   if (f.secrets) return doctorSecrets(ctx, args);
   const loaded = loadSettings(ctx, args.sets);
   const settings = {};
@@ -4089,7 +4339,7 @@ function cmdInit(ctx, args) {
   const envExample = path.join(ctx.home, '.env.example');
   if (!fs.existsSync(envExample) && writeIfDifferent(envExample, ENV_EXAMPLE_TEXT)) changed.push(envExample);
 
-  const ignoreFile = path.join(ctx.repo, '.gitignore');
+  const ignoreFile = path.join(ctx.projectRepo || ctx.repo, '.gitignore');
   let ignoreText = '';
   try { ignoreText = readText(ignoreFile); } catch { /* absent */ }
   const present = new Set(ignoreText.split(/\r?\n/).map((l) => l.trim()));
@@ -4431,61 +4681,6 @@ function cmdMeter(ctx, args) {
   return { outcome: 'METER_APPENDED', exit: 0, run_id: runId, row };
 }
 
-// ---- migrate.mjs ----
-// Legacy folder -> destination folder under .do-it/ (copy only, ruling D12).
-const MIGRATION_MAP = [
-  { legacy: '.build-it-reports', dest: 'build/build-it-reports' },
-  { legacy: '.fable-it-reports', dest: 'build/fable-it-reports' },
-  { legacy: '.plan-it', dest: 'plan/plan-it' },
-];
-const TERMINAL_RUN_STATUSES = ['DONE', 'ESCALATED', 'FAILED'];
-
-function migrateWalk(dir, rel, out) {
-  let entries = [];
-  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
-  entries.sort((a, b) => (a.name < b.name ? -1 : 1));
-  for (const e of entries) {
-    const abs = path.join(dir, e.name);
-    const r = rel ? rel + '/' + e.name : e.name;
-    if (e.isDirectory()) migrateWalk(abs, r, out);
-    else if (e.isFile()) out.push({ abs, rel: r });
-  }
-  return out;
-}
-
-function cmdMigrate(ctx) {
-  const inFlight = listRunIds(ctx).filter((id) => !TERMINAL_RUN_STATUSES.includes(peekRunStatus(ctx, id)));
-  if (inFlight.length) {
-    throw fail('MIGRATE_REFUSED', 1, { run_id: inFlight[0], runs: inFlight, message: 'a run is in flight; finish or close it first' });
-  }
-  const manifestFile = path.join(ctx.home, 'migration.json');
-  let manifest = { schema: 'do-it-migration/1', files: [] };
-  try { manifest = JSON.parse(readText(manifestFile)); } catch { /* first migration */ }
-  const known = new Map(manifest.files.map((x) => [x.source, x]));
-  const copied = [];
-  for (const m of MIGRATION_MAP) {
-    const base = path.join(ctx.repo, m.legacy);
-    if (!fs.existsSync(base)) continue;
-    for (const file of migrateWalk(base, '', [])) {
-      const source = m.legacy + '/' + file.rel;
-      const dest = '.do-it/' + m.dest + '/' + file.rel;
-      const bytes = readRegularFile(file.abs, BULK_READ_CAP);
-      const sha = sha256Bytes(bytes);
-      const prior = known.get(source);
-      const destAbs = path.join(ctx.home, m.dest, file.rel);
-      if (prior && prior.sha256 === sha && fs.existsSync(destAbs) && sha256File(destAbs) === sha) continue;
-      atomicWrite(destAbs, bytes);
-      const row = { source, dest, sha256: sha };
-      known.set(source, row);
-      copied.push(row);
-    }
-  }
-  if (!copied.length) return { outcome: 'MIGRATE_NOOP', exit: 0, copied: [] };
-  manifest.files = Array.from(known.values()).sort((a, b) => (a.source < b.source ? -1 : 1));
-  atomicWrite(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
-  return { outcome: 'MIGRATED', exit: 0, copied, manifest: manifestFile };
-}
-
 // ---- next.mjs ----
 const SLICE_TERMINAL = ['DONE', 'BLOCKED', 'ESCALATED'];
 const STEP_CLASS = { code: 'deterministic', checkpoint: 'gather', decision: 'gather', persona: 'implementation' };
@@ -4625,6 +4820,373 @@ function gateRoute(ctx, args) {
   writeState(ctx, state);
   appendEvent(ctx, runId, { event: 'route_model', stage: state.stage, host: state.host, tier: 'T3', verdict: f.preset, detail: { preset: f.preset, reason: f.reason.trim(), model_call: true } });
   return { outcome: 'ROUTED', exit: 0, run_id: runId, preset: f.preset };
+}
+
+// ---- one-home.mjs ----
+// `do-it migrate` (one-home CONTRACT 6): move every legacy per-stage folder of a project under its one .do-it/.
+// Only the folders of the resolver's layout table are ever touched (an allowlist): nothing else in the project is
+// read for moving, renamed or deleted. --dry-run (the default) writes nothing.
+
+const OH_IGNORED_BY_LAYOUT = ['.taskstate', '.build-it-reports', '.fable-it-reports', '.review-it'];
+const OH_GITIGNORE_MARK = '# do-it one-home (migrate)';
+const OH_GITIGNORE_OLD = ['.taskstate', '.plan-it/*.state.json', '.review-it', '.build-it-reports', '.fable-it-reports'];
+const OH_GITIGNORE_NEW = ['.do-it/runs/', '.do-it/*/state/', '.do-it/plan/*.state.json', '.do-it/plan/state.json', '.do-it/build/reports/', '.do-it/deploy/router.lock', '.do-it/deploy/last-run.json'];
+// copies an older `doctor --migrate` (ruling D12) made inside the home; reported, never touched
+const OH_D12_COPIES = ['plan/plan-it', 'build/build-it-reports', 'build/fable-it-reports'];
+const OH_LOCKS = [{ stage: 'build', kind: 'state', file: 'RUNLOCK' }, { stage: 'deploy', kind: undefined, file: 'router.lock' }];
+
+// [{ legacy: '.plan-it', sub: 'plan', stage, kind }] in the layout's priority order.
+// Amendment A1: .fable-it-reports keeps its own sub-folder (its lessons.md/report.md collide with build-it's);
+// the link left at .fable-it-reports points there, so readers still get it as a read-only folder.
+const OH_SUB_OVERRIDE = { '.fable-it-reports': 'build/reports/fable-it' };
+
+function ohMoves() {
+  const out = [];
+  for (const [stage, kinds] of Object.entries(DO_IT_LAYOUT)) {
+    for (const [kind, e] of Object.entries(kinds)) {
+      for (const legacy of e.legacy) out.push({ legacy, sub: OH_SUB_OVERRIDE[legacy] || e.sub, stage, kind: kind || undefined });
+    }
+  }
+  return out;
+}
+
+// Amendment A4: sub-project .plan-it folders stay where they are (merging them into one .do-it/plan would collide).
+// Listed, never moved. Dot folders (legacy archives included) and node_modules are not searched.
+const OH_NESTED_SCAN = { depth: 8, dirs: 50000 };
+function ohNestedPlans(base) {
+  const out = [];
+  let seen = 0;
+  const queue = [[base, 0]];
+  while (queue.length && seen < OH_NESTED_SCAN.dirs) {
+    const [dir, depth] = queue.shift();
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    entries.sort((a, b) => (a.name < b.name ? -1 : 1));
+    for (const e of entries) {
+      if (!e.isDirectory()) continue;
+      if (e.name === '.plan-it' && dir !== base) out.push(path.relative(base, path.join(dir, e.name)));
+      if (e.name.startsWith('.') || e.name === 'node_modules' || depth >= OH_NESTED_SCAN.depth) continue;
+      seen++;
+      queue.push([path.join(dir, e.name), depth + 1]);
+    }
+  }
+  return { nested: out.sort(), truncated: queue.length > 0 };
+}
+
+function ohLstat(p) {
+  try { return fs.lstatSync(p); } catch { return null; }
+}
+
+// Files (and links, never followed) under dir, as paths relative to dir, sorted.
+function ohWalk(dir, rel = '', out = []) {
+  let entries = [];
+  try { entries = fs.readdirSync(path.join(dir, rel), { withFileTypes: true }); } catch { return out; }
+  entries.sort((a, b) => (a.name < b.name ? -1 : 1));
+  for (const e of entries) {
+    const r = rel ? rel + '/' + e.name : e.name;
+    if (e.isDirectory()) ohWalk(dir, r, out); else out.push(r);
+  }
+  return out;
+}
+
+function ohGit(base, args) {
+  return cp.spawnSync('git', args, { cwd: base, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function ohTracked(base, isGit, legacy) {
+  if (!isGit) return new Set();
+  const r = ohGit(base, ['ls-files', '-z', '--', legacy]);
+  if (r.status !== 0) throw fail('MIGRATE_GIT', 1, { message: 'git ls-files failed: ' + (r.stderr || '').trim() });
+  return new Set(r.stdout.split('\0').filter(Boolean).map((f) => f.slice(legacy.length + 1)));
+}
+
+function ohSameBytes(a, b) {
+  const sa = ohLstat(a);
+  const sb = ohLstat(b);
+  if (!sa || !sb) return false;
+  if (sa.isSymbolicLink() || sb.isSymbolicLink()) {
+    return sa.isSymbolicLink() && sb.isSymbolicLink() && fs.readlinkSync(a) === fs.readlinkSync(b);
+  }
+  if (sa.size !== sb.size) return false;
+  try { return sha256File(a) === sha256File(b); } catch { return false; }
+}
+
+function ohSize(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KiB';
+  return (n / 1024 / 1024).toFixed(1) + ' MiB';
+}
+
+// What blocks --apply: a held lock (new or legacy location, CONTRACT 5) or a do-it run that is BUILDING.
+function ohBlockers(ctx, base) {
+  const blockers = [];
+  for (const l of OH_LOCKS) {
+    const e = DO_IT_LAYOUT[l.stage][l.kind || ''];
+    for (const d of [path.join(base, '.do-it', e.sub), ...e.legacy.map((n) => path.join(base, n))]) {
+      if (ohLstat(path.join(d, l.file))) blockers.push({ kind: 'lock', path: path.relative(base, path.join(d, l.file)) });
+    }
+  }
+  for (const id of listRunIds(ctx)) {
+    if (peekRunStatus(ctx, id) === 'BUILDING') blockers.push({ kind: 'run', run_id: id, status: 'BUILDING' });
+  }
+  return blockers;
+}
+
+// The full plan for one project. Reads only.
+function ohPlan(ctx, base, isGit) {
+  const moves = [];
+  const unexpected = [];
+  const conflicts = [];
+  const pendingTargets = new Map();
+  for (const m of ohMoves()) {
+    const from = path.join(base, m.legacy);
+    const st = ohLstat(from);
+    if (!st) continue;
+    const to = path.join(base, '.do-it', m.sub);
+    if (st.isSymbolicLink()) {
+      moves.push({ ...m, from: m.legacy, to: '.do-it/' + m.sub, state: 'linked', files: 0, bytes: 0, tracked: [], ignored: [], same: [] });
+      continue;
+    }
+    if (!st.isDirectory()) { unexpected.push({ path: m.legacy, why: 'not a folder; left in place' }); continue; }
+    const tracked = ohTracked(base, isGit, m.legacy);
+    const files = ohWalk(from);
+    let bytes = 0;
+    const row = { ...m, from: m.legacy, to: '.do-it/' + m.sub, state: 'move', files: files.length, bytes: 0, tracked: [], ignored: [], same: [] };
+    for (const f of files) {
+      const s = ohLstat(path.join(from, f));
+      bytes += s && s.isFile() ? s.size : 0;
+      const dst = path.join(to, f);
+      const key = m.sub + '/' + f;
+      if (pendingTargets.has(key)) {
+        if (!ohSameBytes(path.join(base, pendingTargets.get(key)), path.join(from, f))) conflicts.push({ file: m.legacy + '/' + f, target: '.do-it/' + key, with: pendingTargets.get(key) });
+        else row.same.push(f);
+        continue;
+      }
+      if (ohLstat(dst)) {
+        if (ohSameBytes(dst, path.join(from, f))) row.same.push(f);
+        else conflicts.push({ file: m.legacy + '/' + f, target: '.do-it/' + key });
+        continue;
+      }
+      pendingTargets.set(key, m.legacy + '/' + f);
+      (tracked.has(f) ? row.tracked : row.ignored).push(f);
+    }
+    row.bytes = bytes;
+    const nested = files.filter((f) => f.split('/').slice(0, -1).includes('.do-it'));
+    if (nested.length) unexpected.push({ path: m.legacy, why: 'holds a nested .do-it/ (' + nested.length + ' files); moved as ordinary content, never merged into the home' });
+    if (OH_IGNORED_BY_LAYOUT.includes(m.legacy) && row.tracked.length) unexpected.push({ path: m.legacy, why: row.tracked.length + ' tracked files in a folder the layout ignores; moved with git mv' });
+    moves.push(row);
+  }
+  for (const c of OH_D12_COPIES) {
+    if (ohLstat(path.join(base, '.do-it', c))) unexpected.push({ path: '.do-it/' + c, why: 'copy left by an older doctor --migrate; left in place, delete it by hand once the move is checked' });
+  }
+  return { moves, unexpected, conflicts };
+}
+
+// .gitignore rewrite: old names lose their trailing slash (so the links left behind stay ignored), the old names and
+// the new block are present once. Returns { text, changed, added, rewritten }.
+function ohGitignore(text, linkNames) {
+  const lines = text.length ? text.replace(/\r?\n$/, '').split(/\r?\n/) : [];
+  const rewritten = [];
+  const olds = new Set([...OH_GITIGNORE_OLD, ...linkNames]);
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    const bare = t.replace(/^\//, '').replace(/\/$/, '');
+    if (t.endsWith('/') && olds.has(bare)) { rewritten.push(t); lines[i] = t.replace(/\/$/, ''); }
+  }
+  const present = new Set(lines.map((l) => l.trim().replace(/^\//, '')));
+  const want = [...OH_GITIGNORE_OLD, ...linkNames.filter((n) => !OH_GITIGNORE_OLD.includes(n)), ...OH_GITIGNORE_NEW];
+  const added = want.filter((l, i) => !present.has(l) && want.indexOf(l) === i);
+  if (added.length) {
+    const mark = lines.findIndex((l) => l.trim() === OH_GITIGNORE_MARK);
+    if (mark === -1) {
+      if (lines.length && lines[lines.length - 1].trim() !== '') lines.push('');
+      lines.push(OH_GITIGNORE_MARK, ...added);
+    } else {
+      let end = mark + 1;
+      while (end < lines.length && lines[end].trim() !== '') end++;
+      lines.splice(end, 0, ...added);
+    }
+  }
+  const out = lines.length ? lines.join('\n') + '\n' : '';
+  return { text: out, changed: out !== text, added, rewritten };
+}
+
+function ohRemoveEmptyDirs(dir) {
+  let entries = [];
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) if (e.isDirectory()) ohRemoveEmptyDirs(path.join(dir, e.name));
+  try { if (!fs.readdirSync(dir).length) fs.rmdirSync(dir); } catch { /* not empty */ }
+}
+
+function ohGitMust(base, args) {
+  const r = ohGit(base, args);
+  if (r.status !== 0) throw fail('MIGRATE_GIT', 1, { message: 'git ' + args.join(' ') + ' failed: ' + (r.stderr || '').trim() });
+}
+
+function ohApplyMove(base, row, links) {
+  const from = path.join(base, row.from);
+  const to = path.join(base, row.to);
+  const whole = !ohLstat(to) && !row.tracked.length && !row.same.length;
+  if (whole) {
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.renameSync(from, to);
+  } else {
+    for (const f of row.tracked) {
+      fs.mkdirSync(path.dirname(path.join(to, f)), { recursive: true });
+      ohGitMust(base, ['mv', '--', row.from + '/' + f, row.to + '/' + f]);
+    }
+    for (const f of row.ignored) {
+      fs.mkdirSync(path.dirname(path.join(to, f)), { recursive: true });
+      fs.renameSync(path.join(from, f), path.join(to, f));
+    }
+    for (const f of row.same) {
+      const tracked = ohGit(base, ['ls-files', '--error-unmatch', '--', row.from + '/' + f]).status === 0;
+      if (tracked) ohGitMust(base, ['rm', '-q', '--', row.from + '/' + f]);
+      else fs.rmSync(path.join(from, f), { force: true });
+    }
+    ohRemoveEmptyDirs(from);
+  }
+  if (ohLstat(from)) return { linked: false, left: ohWalk(from).length };
+  if (links) {
+    fs.symlinkSync(path.relative(path.dirname(from), to), from);
+    return { linked: true, left: 0 };
+  }
+  return { linked: false, left: 0 };
+}
+
+// conclude-it's CLI entry: DO_IT_CONCLUDE_CLI (its bin/conclude-it.mjs, which a host adapter may locate and export),
+// else an executable `conclude-it` on PATH. A DO_IT_CONCLUDE_CLI that names a missing file is reported, never
+// silently replaced by another copy. argv: ledger convert --root R [--dry-run]
+function ohConcludeCli(env) {
+  const named = env.DO_IT_CONCLUDE_CLI;
+  if (named) {
+    if (!fs.existsSync(named)) return { missing: named };
+    return /\.[cm]?js$/.test(named) ? { file: process.execPath, pre: [named], shown: named } : { file: named, pre: [], shown: named };
+  }
+  for (const dir of String(env.PATH || '').split(path.delimiter)) {
+    if (!dir) continue;
+    const p = path.join(dir, 'conclude-it');
+    try {
+      fs.accessSync(p, fs.constants.X_OK);
+      if (fs.statSync(p).isFile()) return { file: p, pre: [], shown: p };
+    } catch { /* not here */ }
+  }
+  return null;
+}
+
+function ohLedgerStep(base, dry, wanted, env) {
+  const hist = path.join(base, '.agents', 'history');
+  const needs = fs.existsSync(path.join(hist, 'INDEX.md')) && !fs.readdirSync(hist).includes('index.md');
+  const cmd = 'node <conclude-it plugin>/bin/conclude-it.mjs ledger convert --root ' + base;
+  if (!needs) return { state: 'none', note: 'no INDEX.md to convert' };
+  if (!wanted) return { state: 'pending', run: cmd };
+  // a dry run never starts another tool: "writes nothing" must not depend on that tool honouring a flag
+  if (dry) return { state: 'pending', run: cmd, note: 'dry run: not started' };
+  const cli = ohConcludeCli(env);
+  if (!cli) return { state: 'pending', run: cmd, note: 'conclude-it not found: set DO_IT_CONCLUDE_CLI to its bin/conclude-it.mjs, or put conclude-it on PATH' };
+  if (cli.missing) return { state: 'pending', run: cmd, note: 'DO_IT_CONCLUDE_CLI names a missing file: ' + cli.missing };
+  const r = cp.spawnSync(cli.file, [...cli.pre, 'ledger', 'convert', '--root', base], { encoding: 'utf8', env });
+  return { state: r.status === 0 ? 'converted' : 'failed', exit: r.status, output: ((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-20) };
+}
+
+function ohAge(ms) {
+  const m = Math.round(ms / 60000);
+  return m < 120 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days';
+}
+
+// `migrate --list-blockers`: what stops --apply, with enough detail to decide whether it is stale. Reads only.
+function ohListBlockers(base, runHome, blockers) {
+  const now = Date.now();
+  const lines = [];
+  for (const b of blockers) {
+    if (b.kind === 'lock') {
+      const p = path.join(base, b.path);
+      const st = ohLstat(p);
+      let head = '';
+      try { head = readText(p, 4096).replace(/\s+/g, ' ').trim().slice(0, 160); } catch { /* unreadable or not a file */ }
+      lines.push('lock ' + b.path + ' (modified ' + (st ? ohAge(now - st.mtimeMs) + ' ago' : '?') + ')' + (head ? ': ' + head : ''));
+    } else {
+      let s = {};
+      try { s = JSON.parse(readText(path.join(runHome, 'runs', b.run_id, 'state.json'))); } catch { /* unreadable */ }
+      const upd = Date.parse(s.updated_at || s.created_at || '');
+      lines.push('run ' + b.run_id + ' BUILDING' + (Number.isNaN(upd) ? '' : ', last update ' + ohAge(now - upd) + ' ago') + (s.request ? ': ' + String(s.request).replace(/\s+/g, ' ').slice(0, 100) : ''));
+    }
+  }
+  if (!lines.length) lines.push('nothing blocks migrate --apply');
+  return { outcome: 'MIGRATE_BLOCKERS', exit: blockers.length ? 2 : 0, root: base, home: path.join(base, '.do-it'), lines, blockers: blockers.length };
+}
+
+function cmdOneHomeMigrate(ctx, args) {
+  const f = args.flags;
+  if (f.apply && f['dry-run']) throw fail('USAGE', 1, { message: 'migrate takes --dry-run or --apply, not both' });
+  const dry = !f.apply;
+  const links = !f['no-links'];
+  // Only --root is an explicit choice. Without it the resolver picks the project (DO_IT_PROJECT_DIR, then cwd) under
+  // amendment A5, so a migrate started inside another repository never moves the session project's folders.
+  const explicit = typeof f.root === 'string';
+  const start = explicit ? path.resolve(ctx.cwd, f.root) : ctx.cwd;
+  if (!fs.existsSync(start)) throw fail('USAGE', 1, { message: 'migrate --root: no such folder ' + start });
+  const info = explicit ? resolveProject({ cwd: start, project: start, env: ctx.env }) : resolveProject({ cwd: start, env: ctx.env });
+  const base = info.git ? info.git.main : info.project;
+  const isGit = !!info.git;
+  const plan = ohPlan(ctx, base, isGit);
+  // runs live in the project's home (or DO_IT_HOME when set), whatever folder migrate was started from
+  const runHome = ctx.env.DO_IT_HOME ? ctx.home : path.join(base, '.do-it');
+  const blockers = ohBlockers({ ...ctx, home: runHome }, base);
+  if (f['list-blockers']) return ohListBlockers(base, runHome, blockers);
+  const todo = plan.moves.filter((m) => m.state === 'move');
+  const linkNames = plan.moves.map((m) => m.legacy);
+  let ignoreText = '';
+  try { ignoreText = readText(path.join(base, '.gitignore')); } catch { /* absent */ }
+  const gi = isGit ? ohGitignore(ignoreText, linkNames) : { changed: false, added: [], rewritten: [] };
+
+  const lines = [(dry ? 'DRY RUN (nothing written) ' : '') + 'do-it migrate ' + DO_IT_VERSION + ' in ' + base + (isGit ? '' : ' (not a git repo)')];
+  if (ctx.env.DO_IT_HOME) lines.push('note: DO_IT_HOME is set; migrate still moves into ' + path.join(base, '.do-it'));
+  for (const m of plan.moves) {
+    if (m.state === 'linked') { lines.push(m.from + ' -> ' + m.to + ' (already migrated: link)'); continue; }
+    const kinds = [m.tracked.length ? m.tracked.length + ' tracked' : null, m.ignored.length ? m.ignored.length + ' untracked/ignored' : null, m.same.length ? m.same.length + ' already at target' : null].filter(Boolean).join(', ');
+    lines.push(m.from + ' -> ' + m.to + ' (' + (kinds || 'empty') + '; ' + m.files + ' files, ' + ohSize(m.bytes) + ')');
+  }
+  if (!plan.moves.length) lines.push('no legacy folders found');
+  for (const u of plan.unexpected) lines.push('unexpected: ' + u.path + ': ' + u.why);
+  const nested = ohNestedPlans(base);
+  for (const n of nested.nested) lines.push('nested — left in place: ' + n);
+  if (nested.truncated) lines.push('note: nested plan folder search stopped early (large tree); more may exist');
+  for (const c of plan.conflicts) lines.push('CONFLICT: ' + c.file + ' differs from ' + (c.with || c.target));
+  for (const b of blockers) lines.push('BLOCKED: ' + (b.kind === 'lock' ? 'lock held at ' + b.path : 'run ' + b.run_id + ' is BUILDING'));
+  if (gi.rewritten.length) lines.push('.gitignore: drop trailing slash on ' + gi.rewritten.join(', '));
+  if (gi.added.length) lines.push('.gitignore: add ' + gi.added.join(', '));
+  const ledger = ohLedgerStep(base, dry, !!f.ledger && !plan.conflicts.length && !blockers.length, ctx.env);
+  if (ledger.state === 'pending') lines.push('ledger: run `' + ledger.run + '`' + (ledger.note ? ' (' + ledger.note + ')' : ''));
+  else if (ledger.state !== 'none') lines.push('ledger: ' + ledger.state + (ledger.state === 'failed' ? ' (exit ' + ledger.exit + ')' : ''));
+  if (ledger.state === 'failed') for (const l of ledger.output || []) lines.push('ledger: ' + l);
+
+  const summary = { root: base, git: isGit, dry_run: dry, moves: todo.length, files: todo.reduce((n, m) => n + m.files, 0), bytes: todo.reduce((n, m) => n + m.bytes, 0), unexpected: plan.unexpected.length, nested_plans: nested.nested.length, conflicts: plan.conflicts.length, blockers: blockers.length, ledger: ledger.state };
+  const detail = f.json ? { plan: plan.moves.map((m) => ({ from: m.from, to: m.to, state: m.state, files: m.files, bytes: m.bytes, tracked: m.tracked.length, ignored: m.ignored.length, same: m.same.length })), unexpected: plan.unexpected, conflicts: plan.conflicts, blocked_by: blockers, nested_plans: nested.nested, gitignore: { add: gi.added, rewrite: gi.rewritten } } : {};
+  if (dry) {
+    const would = plan.conflicts.length || blockers.length ? 'apply would refuse (exit 2)' : (todo.length || gi.changed ? 'apply would move ' + todo.length + ' folders' : 'nothing to do');
+    lines.push(would);
+    return { outcome: 'MIGRATE_PLAN', exit: 0, root: base, home: path.join(base, '.do-it'), lines, summary, ...detail };
+  }
+  if (plan.conflicts.length || blockers.length) {
+    return { outcome: 'MIGRATE_REFUSED', exit: 2, root: base, home: path.join(base, '.do-it'), lines: [...lines, 'refused: nothing moved'], summary, ...detail };
+  }
+  if (!todo.length && !gi.changed) return { outcome: 'MIGRATE_NOOP', exit: 0, root: base, home: path.join(base, '.do-it'), lines: [...lines, 'nothing to do'], summary, ...detail };
+  const done = [];
+  for (const m of todo) {
+    const r = ohApplyMove(base, m, links);
+    done.push({ from: m.from, to: m.to, files: m.files, bytes: m.bytes, tracked: m.tracked.length, ignored: m.ignored.length, same: m.same.length, linked: r.linked, left: r.left });
+    if (r.left) lines.push('warning: ' + m.from + ' still holds ' + r.left + ' entries; no link left');
+  }
+  if (gi.changed) atomicWrite(path.join(base, '.gitignore'), gi.text);
+  const recFile = path.join(base, '.do-it', 'migrate.json');
+  let rec = { schema: 'do-it-migrate/1', runs: [] };
+  try { const old = JSON.parse(readText(recFile)); if (old && Array.isArray(old.runs)) rec = old; } catch { /* first migration */ }
+  rec.runs.push({ at: ctx.now(), by: 'do-it/' + DO_IT_VERSION, root: base, links, moved: done, gitignore: { added: gi.added, rewritten: gi.rewritten }, unexpected: plan.unexpected, ledger: ledger.state });
+  atomicWrite(recFile, JSON.stringify(rec, null, 2) + '\n');
+  lines.push('moved ' + done.length + ' folders; record ' + path.relative(base, recFile));
+  if (done.some((d) => d.tracked)) lines.push('tracked files were moved with git mv and are staged: review and commit them');
+  return { outcome: 'MIGRATED', exit: 0, root: base, home: path.join(base, '.do-it'), lines, summary, record: recFile, ...detail };
 }
 
 // ---- pack.mjs ----
@@ -5881,6 +6443,99 @@ function route(text) {
   const out = { preset: top[0].preset, rule: top[0].id, model_call: false, ambiguous: false, size: null };
   if (out.preset === 'drain') out.size = routeSizeHint(request);
   return out;
+}
+
+// ---- run-card.mjs ----
+// one-home CONTRACT 8: when a run starts, the spine writes a stub Session Card into the session-history ledger
+// (<ledgerDir>/<alias>/<YYYY-MM-DD>--<name>.md, an OKF concept with status: draft). conclude-it closes it (status
+// stable + x-conclude-it-outcome). The alias is DO_IT_ALIAS, else "do-it". An existing card is never overwritten,
+// and DO_IT_LEDGER_CARD=0 turns the stub off. Writing it never fails `start`.
+
+const RUN_CARD_DEFAULT_ALIAS = 'do-it';
+
+function runCardSlug(text, max) {
+  const s = String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  let cut = s.slice(0, max);
+  if (s.length > max && cut.includes('-')) cut = cut.slice(0, cut.lastIndexOf('-'));
+  return cut.replace(/-+$/, '') || 'run';
+}
+
+function runCardLocalDate(iso) {
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function runCardQ(v) {
+  return JSON.stringify(String(v));
+}
+
+function runCardText(f) {
+  const lines = [
+    '---',
+    'type: Session Card',
+    'title: ' + runCardQ(f.title),
+    'description: ' + runCardQ(f.description),
+    'tags: [' + f.tags.map(runCardQ).join(', ') + ']',
+    'generated: { by: ' + runCardQ('do-it/' + DO_IT_VERSION) + ', at: ' + runCardQ(f.at) + ' }',
+    'status: draft',
+    'session: ' + runCardQ(f.name),
+    'alias: ' + runCardQ(f.alias),
+  ];
+  if (f.sessionId) lines.push('session_id: ' + runCardQ(f.sessionId));
+  lines.push(
+    'project: ' + runCardQ(f.project),
+    'cwd: ' + runCardQ(f.cwd),
+    'date: ' + runCardQ(f.date),
+    'x-conclude-it-outcome: open',
+    'x-do-it-run: ' + runCardQ(f.runId),
+    '---',
+    '# ' + f.title,
+    '',
+    'Stub card: do-it wrote it when run `' + f.runId + '` started. conclude-it closes it when the session ends.',
+    '',
+    '- Request: ' + f.request.replace(/\s+/g, ' '),
+    '- Preset: ' + (f.preset || 'not routed yet'),
+    '',
+  );
+  return lines.join('\n');
+}
+
+// Returns { card } when written, { card, existed: true } when a card was already there, { skipped } when off,
+// or { error } (never throws).
+function runCardWrite(ctx, state, sessionId) {
+  try {
+    if (ctx.env.DO_IT_LEDGER_CARD === '0') return { skipped: 'DO_IT_LEDGER_CARD=0' };
+    const alias = runCardSlug(ctx.env.DO_IT_ALIAS || RUN_CARD_DEFAULT_ALIAS, 60);
+    const date = runCardLocalDate(state.created_at || ctx.now());
+    const suffix = state.run_id.split('-').pop();
+    const request = redactText(String(state.request || ''));
+    const name = runCardSlug(request, 48) + '-' + suffix;
+    const oneLine = request.replace(/\s+/g, ' ').trim();
+    const ledger = ledgerDir({ cwd: ctx.cwd, env: ctx.env });
+    const card = path.join(ledger, alias, date + '--' + name + '.md');
+    const text = runCardText({
+      title: 'do-it run: ' + (oneLine.length > 80 ? oneLine.slice(0, 77) + '...' : oneLine),
+      description: 'Open do-it run ' + state.run_id + (state.preset ? ' (' + state.preset + ')' : '') + '; conclude-it closes this card.',
+      tags: ['do-it', ...(state.preset ? [state.preset] : [])],
+      at: ctx.now(),
+      name,
+      alias,
+      sessionId,
+      project: path.basename(path.resolve(ledger, '..', '..')),
+      cwd: ctx.cwd,
+      date,
+      runId: state.run_id,
+      request,
+      preset: state.preset,
+    });
+    // the card is tracked in git: secret values (from .secrets/ and declared names) never reach it
+    const created = writeFileOnce(card, Buffer.from(redactText(text), 'utf8'));
+    return created ? { card } : { card, existed: true };
+  } catch (e) {
+    return { error: String(e && e.message ? e.message : e) };
+  }
 }
 
 // ---- schema.mjs ----
@@ -7249,7 +7904,7 @@ function gateVerify(ctx, args) {
 }
 
 // ---- version.mjs ----
-const DO_IT_VERSION = '1.1.4';
+const DO_IT_VERSION = '1.2.0';
 
 // ---- wake.mjs ----
 const NO_WAKE_TEXT = 'no wake: parked; run do-it resume after the reset';
