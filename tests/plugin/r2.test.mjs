@@ -51,7 +51,7 @@ test('T-R2-03 marketplace entry shape', () => {
   const own = m.plugins.filter((p) => p.name === 'do-it');
   assert.equal(own.length, 1);
   assert.equal(own[0].source, './plugins/do-it');
-  assert.equal(own[0].version, '1.2.0');
+  assert.equal(own[0].version, '1.2.1');
   for (const p of m.plugins.filter((x) => x.name !== 'do-it')) {
     // git-subdir: the host installs only plugins/<name>, so the plugin's own hooks and every skill load
     // (a whole-repo github source loads the root SKILL.md only).

@@ -3,7 +3,7 @@
   "marketplace": "devotts",
   "self": {
     "name": "do-it",
-    "version": "1.2.0"
+    "version": "1.2.1"
   },
   "companions": [
     {
@@ -41,7 +41,7 @@
     {
       "name": "conclude-it",
       "repo": "DevOtts/conclude-it",
-      "version": "2.4.0",
+      "version": "2.4.1",
       "required": true,
       "status": "published",
       "skill_dir": "plugins/conclude-it"
