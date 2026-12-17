@@ -5101,18 +5101,38 @@ function ohApplyMove(base, row, links) {
   return { linked: false, left: 0 };
 }
 
+// conclude-it's CLI entry: DO_IT_CONCLUDE_CLI (its bin/conclude-it.mjs, which a host adapter may locate and export),
+// else an executable `conclude-it` on PATH. A DO_IT_CONCLUDE_CLI that names a missing file is reported, never
+// silently replaced by another copy. argv: ledger convert --root R [--dry-run]
+function ohConcludeCli(env) {
+  const named = env.DO_IT_CONCLUDE_CLI;
+  if (named) {
+    if (!fs.existsSync(named)) return { missing: named };
+    return /\.[cm]?js$/.test(named) ? { file: process.execPath, pre: [named], shown: named } : { file: named, pre: [], shown: named };
+  }
+  for (const dir of String(env.PATH || '').split(path.delimiter)) {
+    if (!dir) continue;
+    const p = path.join(dir, 'conclude-it');
+    try {
+      fs.accessSync(p, fs.constants.X_OK);
+      if (fs.statSync(p).isFile()) return { file: p, pre: [], shown: p };
+    } catch { /* not here */ }
+  }
+  return null;
+}
+
 function ohLedgerStep(base, dry, wanted, env) {
   const hist = path.join(base, '.agents', 'history');
   const needs = fs.existsSync(path.join(hist, 'INDEX.md')) && !fs.readdirSync(hist).includes('index.md');
-  const cmd = 'node <conclude-it plugin>/skills/conclude-it/scripts/ledger.mjs convert --root ' + base;
+  const cmd = 'node <conclude-it plugin>/bin/conclude-it.mjs ledger convert --root ' + base;
   if (!needs) return { state: 'none', note: 'no INDEX.md to convert' };
   if (!wanted) return { state: 'pending', run: cmd };
   // a dry run never starts another tool: "writes nothing" must not depend on that tool honouring a flag
   if (dry) return { state: 'pending', run: cmd, note: 'dry run: not started' };
-  // DO_IT_CONCLUDE_CLI names conclude-it's ledger.mjs (argv: convert [--dry-run] --root R)
-  const script = env.DO_IT_CONCLUDE_CLI;
-  if (!script || !fs.existsSync(script)) return { state: 'pending', run: cmd, note: 'conclude-it ledger.mjs not found: set DO_IT_CONCLUDE_CLI to it' };
-  const r = cp.spawnSync(process.execPath, [script, 'convert', '--root', base], { encoding: 'utf8', env });
+  const cli = ohConcludeCli(env);
+  if (!cli) return { state: 'pending', run: cmd, note: 'conclude-it not found: set DO_IT_CONCLUDE_CLI to its bin/conclude-it.mjs, or put conclude-it on PATH' };
+  if (cli.missing) return { state: 'pending', run: cmd, note: 'DO_IT_CONCLUDE_CLI names a missing file: ' + cli.missing };
+  const r = cp.spawnSync(cli.file, [...cli.pre, 'ledger', 'convert', '--root', base], { encoding: 'utf8', env });
   return { state: r.status === 0 ? 'converted' : 'failed', exit: r.status, output: ((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-20) };
 }
 
@@ -5185,7 +5205,8 @@ function cmdOneHomeMigrate(ctx, args) {
   if (gi.added.length) lines.push('.gitignore: add ' + gi.added.join(', '));
   const ledger = ohLedgerStep(base, dry, !!f.ledger && !plan.conflicts.length && !blockers.length, ctx.env);
   if (ledger.state === 'pending') lines.push('ledger: run `' + ledger.run + '`' + (ledger.note ? ' (' + ledger.note + ')' : ''));
-  else if (ledger.state !== 'none') lines.push('ledger: ' + ledger.state);
+  else if (ledger.state !== 'none') lines.push('ledger: ' + ledger.state + (ledger.state === 'failed' ? ' (exit ' + ledger.exit + ')' : ''));
+  if (ledger.state === 'failed') for (const l of ledger.output || []) lines.push('ledger: ' + l);
 
   const summary = { root: base, git: isGit, dry_run: dry, moves: todo.length, files: todo.reduce((n, m) => n + m.files, 0), bytes: todo.reduce((n, m) => n + m.bytes, 0), unexpected: plan.unexpected.length, nested_plans: nested.nested.length, conflicts: plan.conflicts.length, blockers: blockers.length, ledger: ledger.state };
   const detail = f.json ? { plan: plan.moves.map((m) => ({ from: m.from, to: m.to, state: m.state, files: m.files, bytes: m.bytes, tracked: m.tracked.length, ignored: m.ignored.length, same: m.same.length })), unexpected: plan.unexpected, conflicts: plan.conflicts, blocked_by: blockers, nested_plans: nested.nested, gitignore: { add: gi.added, rewrite: gi.rewritten } } : {};

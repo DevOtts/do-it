@@ -13,13 +13,16 @@ function run(extra) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dit-pdir-'));
   const file = path.join(dir, 'env.sh');
   fs.writeFileSync(file, '');
-  const env = { ...process.env, CLAUDE_ENV_FILE: file, ...extra };
+  const base = { ...process.env };
+  delete base.DO_IT_CONCLUDE_CLI;
+  const env = { ...base, CLAUDE_ENV_FILE: file, CLAUDE_CONFIG_DIR: path.join(dir, 'no-config'), ...extra };
   for (const k of Object.keys(extra)) if (extra[k] === undefined) delete env[k];
   const r = cp.spawnSync(process.execPath, [HOOK], { env, encoding: 'utf8' });
   const text = fs.readFileSync(file, 'utf8');
   const sourced = cp.spawnSync('bash', ['-c', '. "$1"; printf %s "$DO_IT_PROJECT_DIR"', 'x', file], { encoding: 'utf8', env: { PATH: process.env.PATH } }).stdout;
+  const cli = cp.spawnSync('bash', ['-c', '. "$1"; printf %s "$DO_IT_CONCLUDE_CLI"', 'x', file], { encoding: 'utf8', env: { PATH: process.env.PATH } }).stdout;
   fs.rmSync(dir, { recursive: true, force: true });
-  return { code: r.status, text, sourced };
+  return { code: r.status, text, sourced, cli };
 }
 
 test('T-OH-H01 CLAUDE_PROJECT_DIR inside git becomes DO_IT_PROJECT_DIR, shell-quoted; a plain folder is not exported (A5)', () => {
@@ -65,4 +68,24 @@ test('T-OH-H03 [REAL] both hooks hand a git CLAUDE_PROJECT_DIR to the spine as D
   assert.deepEqual(calls.map((c) => [c.args.join(' '), c.p]), [['gate ceiling', proj], ['gate stop', proj], ['gate ceiling', '/mine'], ['gate ceiling', null], ['gate ceiling', null]], 'A5: a plain folder is not handed on');
   const m = await import(path.join(hooks, '_spine.mjs'));
   assert.equal(m.spineEnv({}).DO_IT_PROJECT_DIR, undefined);
+});
+
+test('T-OH-H04 the newest installed conclude-it that ships bin/conclude-it.mjs is exported as DO_IT_CONCLUDE_CLI; a value already set wins', () => {
+  const cfg = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dit-pdir-cfg-')));
+  const mk = (market, v, withBin) => {
+    const d = path.join(cfg, 'plugins', 'cache', market, 'conclude-it', v);
+    fs.mkdirSync(path.join(d, 'bin'), { recursive: true });
+    if (withBin) fs.writeFileSync(path.join(d, 'bin', 'conclude-it.mjs'), '');
+    return path.join(d, 'bin', 'conclude-it.mjs');
+  };
+  mk('m1', '2.9.0', true);
+  const newest = mk('m1', '2.10.0', true);
+  mk('m1', '2.11.0', false);
+  mk('m2', '2.3.1', true);
+  const r = run({ CLAUDE_CONFIG_DIR: cfg, CLAUDE_PROJECT_DIR: undefined, DO_IT_PROJECT_DIR: undefined });
+  assert.equal(r.code, 0);
+  assert.equal(r.cli, newest, r.text);
+  assert.ok(!run({ CLAUDE_CONFIG_DIR: cfg, DO_IT_CONCLUDE_CLI: '/mine.mjs', CLAUDE_PROJECT_DIR: undefined }).text.includes('DO_IT_CONCLUDE_CLI'));
+  assert.ok(!run({ CLAUDE_CONFIG_DIR: path.join(cfg, 'nowhere'), CLAUDE_PROJECT_DIR: undefined }).text.includes('DO_IT_CONCLUDE_CLI'), 'nothing installed: no line');
+  fs.rmSync(cfg, { recursive: true, force: true });
 });

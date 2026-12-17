@@ -72,7 +72,7 @@ test('T-OH-C01 [REAL] --dry-run (and no flag) prints the full plan and writes no
     assert.match(text, /\.taskstate -> \.do-it\/build\/state/);
     assert.match(text, /\.fable-it-reports -> \.do-it\/build\/reports\/fable-it \(/);
     assert.match(text, /\.deploy-it -> \.do-it\/deploy \(2 tracked/);
-    assert.match(text, /ledger: run `node .*ledger\.mjs convert --root /);
+    assert.match(text, /ledger: run `node .*conclude-it\.mjs ledger convert --root /);
   }
   assert.deepEqual(snapshot(repo.dir), before);
 });
@@ -198,23 +198,44 @@ test('T-OH-C07 .gitignore rewrite: trailing slashes dropped, block added once, i
   assert.ok(c.text.startsWith('# do-it one-home (migrate)\n'));
 });
 
-test('T-OH-C08 [REAL] --ledger runs the conclude-it converter when one is found; otherwise prints the command', () => {
+test('T-OH-C08 [REAL] --ledger runs conclude-it (DO_IT_CONCLUDE_CLI, else conclude-it on PATH) as `ledger convert --root R`; otherwise prints the command', () => {
   const repo = fixture();
-  const none = real(repo, ['migrate', '--apply', '--ledger'], { PATH: '/usr/bin:/bin' });
+  const none = real(repo, ['migrate', '--apply', '--ledger'], { PATH: '/usr/bin:/bin', DO_IT_CONCLUDE_CLI: '' });
   assert.equal(none.code, 0, none.stdout);
-  assert.match(none.out.lines.join('\n'), /ledger: run `node <conclude-it plugin>\/skills\/conclude-it\/scripts\/ledger\.mjs convert --root .*` \(conclude-it ledger\.mjs not found/);
+  assert.match(none.out.lines.join('\n'), /ledger: run `node <conclude-it plugin>\/bin\/conclude-it\.mjs ledger convert --root .*` \(conclude-it not found/);
+  const missing = real(fixture(), ['migrate', '--apply', '--ledger'], { DO_IT_CONCLUDE_CLI: '/no/such/conclude-it.mjs' });
+  assert.match(missing.out.lines.join('\n'), /DO_IT_CONCLUDE_CLI names a missing file: \/no\/such/);
+  const body = "const a = process.argv.slice(2); fs.writeFileSync(a[a.indexOf('--root') + 1] + '/.agents/history/index.md', 'converted ' + a.join(' ') + '\\n');\n";
   const repo2 = fixture();
   const stub = path.join(tmp('dit-oh-cli-'), 'conclude-it.mjs');
-  fs.writeFileSync(stub, "import fs from 'node:fs'; const a = process.argv.slice(2); fs.writeFileSync(a[a.indexOf('--root') + 1] + '/.agents/history/index.md', 'converted ' + a.join(' ') + '\\n');\n");
+  fs.writeFileSync(stub, "import fs from 'node:fs'; " + body);
   const r = real(repo2, ['migrate', '--apply', '--ledger'], { DO_IT_CONCLUDE_CLI: stub });
   assert.equal(r.code, 0, r.stdout);
   assert.equal(r.out.summary.ledger, 'converted');
-  assert.match(fs.readFileSync(path.join(repo2.dir, '.agents/history/index.md'), 'utf8'), /^converted convert --root /);
+  assert.match(fs.readFileSync(path.join(repo2.dir, '.agents/history/index.md'), 'utf8'), /^converted ledger convert --root /);
+  const bin = tmp('dit-oh-bin-');
+  fs.writeFileSync(path.join(bin, 'conclude-it'), '#!' + process.execPath + "\nconst fs = require('fs'); " + body, { mode: 0o755 });
+  const repo3 = fixture();
+  const p = real(repo3, ['migrate', '--apply', '--ledger'], { PATH: bin + path.delimiter + '/usr/bin:/bin', DO_IT_CONCLUDE_CLI: '' });
+  assert.equal(p.out.summary.ledger, 'converted', p.stdout + p.stderr);
+  assert.match(fs.readFileSync(path.join(repo3.dir, '.agents/history/index.md'), 'utf8'), /^converted ledger convert --root /);
   const dry = fixture();
   const before = snapshot(dry.dir);
   const d = real(dry, ['migrate', '--dry-run', '--ledger'], { DO_IT_CONCLUDE_CLI: stub });
-  assert.match(d.out.lines.join('\n'), /ledger: run `node .*ledger\.mjs convert --root .*` \(dry run: not started\)/);
+  assert.match(d.out.lines.join('\n'), /ledger: run `node .*conclude-it\.mjs ledger convert --root .*` \(dry run: not started\)/);
   assert.deepEqual(snapshot(dry.dir), before, 'the converter is not started by a dry run');
+});
+
+test('T-OH-C14 [REAL] interop: the real conclude-it bin converts a scratch ledger (set DO_IT_CONCLUDE_BIN to bin/conclude-it.mjs; skipped otherwise)', { skip: !process.env.DO_IT_CONCLUDE_BIN && 'DO_IT_CONCLUDE_BIN not set' }, () => {
+  const repo = fixture();
+  put(repo.dir, '.agents/history/INDEX.md', '# Session history (repo)\n\n| date | alias | project | session | status | tags | summary |\n|---|---|---|---|---|---|---|\n| 2026-12-01 | a1 | repo | [s1](a1/2026-12-01--s1.md) | done | build | first session |\n');
+  put(repo.dir, '.agents/history/a1/2026-12-01--s1.md', '---\ntitle: s1\n---\n\n# s1\n');
+  const r = real(repo, ['migrate', '--apply', '--ledger'], { DO_IT_CONCLUDE_CLI: process.env.DO_IT_CONCLUDE_BIN });
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(r.out.summary.ledger, 'converted', JSON.stringify(r.out));
+  const idx = path.join(repo.dir, '.agents/history/index.md');
+  assert.ok(fs.existsSync(idx) && !fs.readdirSync(path.join(repo.dir, '.agents/history')).includes('INDEX.md'));
+  assert.match(fs.readFileSync(idx, 'utf8'), /s1/);
 });
 
 test('T-OH-C09 [REAL] a plain folder (no git) migrates by rename; --root picks the project from anywhere', () => {
