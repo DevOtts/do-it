@@ -198,7 +198,7 @@ x-<plugin>-<name>: ...                  # every family-specific key
 `stageDirActive(...).readOnly`, and it resolves through the link.
 
 ### A2 — readings of §2–§5 implemented by the resolver (accepted 2026-12-17)
-- R1 Anchor: explicit `project` option, else `DO_IT_PROJECT_DIR`, else the caller's `cwd`, else `process.cwd()`.
+- R1 Anchor: explicit `project` option, else `DO_IT_PROJECT_DIR`, else the caller's `cwd`, else `process.cwd()` (narrowed by A5).
 - R2 A relative `DO_IT_HOME` resolves against the project folder.
 - R3 Build state follows the current checkout when it is a worktree of the project's repository, else the project's
   checkout. With `DO_IT_HOME` set, build state is `<DO_IT_HOME>/build/state`.
@@ -231,4 +231,6 @@ Replaces the §2 example "a model that `cd`s into a nested service repo still re
    opened at a plain workspace parent exports nothing).
 2. `DO_IT_PROJECT_DIR` anchors only when cwd is outside git, or inside the same repository (same main checkout) as
    the project. When cwd is inside a different repository (nested or sibling), cwd's repository wins, so D7 holds
-   for every repo. An explicit `project` option passed by a caller (e.g. `migrate --root`) still wins.
+   for every repo. An explicit `project` option passed by a caller (e.g. `migrate --root`) still wins; callers pass it only for a
+   repository the user named, never to forward the host's project folder. Without `--root`, `migrate` resolves its base
+   the same way, so a migrate started in another repository never moves the session project's folders.

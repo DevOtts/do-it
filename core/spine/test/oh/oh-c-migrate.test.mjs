@@ -277,3 +277,24 @@ test('T-OH-C12 [REAL] --list-blockers shows each lock and BUILDING run with its 
   assert.equal(ok.code, 0);
   assert.deepEqual(ok.out.lines, ['nothing blocks migrate --apply']);
 });
+
+test('T-OH-C13 [REAL] A5: without --root, migrate from a nested repo plans that repo, never the session project; from a sub-folder it plans the project', () => {
+  const outer = fixture();
+  const inner = path.join(outer.dir, 'svc');
+  fs.mkdirSync(inner);
+  cp.execFileSync('git', ['init', '-q', '-b', 'main', inner]);
+  put(inner, '.plan-it/x.state.json', '{}\n');
+  const env = { DO_IT_PROJECT_DIR: outer.dir };
+  const before = snapshot(outer.dir);
+  const n = real(outer, ['migrate'], env, inner);
+  assert.equal(n.out.root, inner, n.stdout + n.stderr);
+  assert.equal(n.out.home, path.join(inner, '.do-it'));
+  const lb = real(outer, ['migrate', '--list-blockers'], env, inner);
+  assert.equal(lb.out.root, inner, lb.stdout + lb.stderr);
+  fs.mkdirSync(path.join(outer.dir, 'sub', 'deep'), { recursive: true });
+  const s = real(outer, ['migrate'], env, path.join(outer.dir, 'sub', 'deep'));
+  assert.equal(s.out.root, outer.dir);
+  assert.equal(real(outer, ['migrate', '--root', outer.dir], env, inner).out.root, outer.dir, 'an explicit --root still wins');
+  fs.rmSync(path.join(outer.dir, 'sub'), { recursive: true });
+  assert.deepEqual(snapshot(outer.dir), before, 'dry runs write nothing');
+});
