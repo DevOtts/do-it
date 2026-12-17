@@ -15,7 +15,7 @@ const TMP = fs.realpathSync(process.env.TMPDIR || '/tmp');
 
 test('P-01 golden vectors: JS module and Python port agree with vectors.json', (t) => {
   const r = runVectors({ vectorsFile: path.join(PATHS, 'vectors.json'), js, pyDir: PATHS, tmp: TMP });
-  assert.ok(r.cases >= 19, 'cases: ' + r.cases);
+  assert.ok(r.cases >= 20, 'cases: ' + r.cases);
   assert.deepEqual(r.failures, []);
   if (r.python !== 'ok') t.diagnostic('IMPLEMENTED-NOT-VERIFIED: python3 missing, Python port not run');
   else assert.ok(r.results.filter((x) => x.impl === 'py').length > 50);

@@ -9,6 +9,7 @@
 // every *-it stage resolves its .do-it/ home from, so a command run after a `cd` into a nested repo still
 // finds the session's home. A DO_IT_PROJECT_DIR the user already set is kept.
 import { appendFileSync } from 'node:fs';
+import { inGitCheckout } from './_spine.mjs';
 
 export const SESSION_VAR = 'CLAUDE_CODE_SESSION_ID';
 export const PROJECT_VAR = 'CLAUDE_PROJECT_DIR';
@@ -22,7 +23,8 @@ export function shellQuote(v) {
 export function envLines(env) {
   const lines = [`export DO_IT_SESSION_ENV=${SESSION_VAR}`];
   if (env.CLAUDE_ENV_FILE && !env.DO_IT_ENV_FILE) lines.push(`export DO_IT_ENV_FILE=${shellQuote(env.CLAUDE_ENV_FILE)}`);
-  if (env[PROJECT_VAR] && !env.DO_IT_PROJECT_DIR) lines.push(`export DO_IT_PROJECT_DIR=${shellQuote(env[PROJECT_VAR])}`);
+  // A5: only when the project folder is inside a git checkout (never a plain workspace parent)
+  if (env[PROJECT_VAR] && !env.DO_IT_PROJECT_DIR && inGitCheckout(env[PROJECT_VAR])) lines.push(`export DO_IT_PROJECT_DIR=${shellQuote(env[PROJECT_VAR])}`);
   return lines.join('\n') + '\n';
 }
 
