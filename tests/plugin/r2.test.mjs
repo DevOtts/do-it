@@ -51,7 +51,7 @@ test('T-R2-03 marketplace entry shape', () => {
   const own = m.plugins.filter((p) => p.name === 'do-it');
   assert.equal(own.length, 1);
   assert.equal(own[0].source, './plugins/do-it');
-  assert.equal(own[0].version, '1.1.2');
+  assert.equal(own[0].version, '1.1.3');
   for (const p of m.plugins.filter((x) => x.name !== 'do-it')) {
     // git-subdir: the host installs only plugins/<name>, so the plugin's own hooks and every skill load
     // (a whole-repo github source loads the root SKILL.md only).
@@ -68,8 +68,8 @@ test('T-R2-04 dependencies equal the published required companions', () => {
   assert.ok(Array.isArray(pj.dependencies));
   const want = json('core/companions.json').companions.filter((c) => c.required && c.status === 'published').map((c) => c.name).sort();
   assert.deepEqual([...pj.dependencies].sort(), want);
-  assert.deepEqual(want, ['build-it', 'conclude-it', 'plan-it', 'prompt-it', 'review-it']);
-  for (const n of ['parallel-lifecycle', 'deploy-it', 'reconcile-it']) assert.ok(!pj.dependencies.includes(n), n);
+  assert.deepEqual(want, ['build-it', 'conclude-it', 'deploy-it', 'plan-it', 'prompt-it', 'reconcile-it', 'review-it']);
+  for (const n of ['parallel-lifecycle', 'init-it', 'doc-it']) assert.ok(!pj.dependencies.includes(n), n);
 });
 
 test('T-R2-05 pins are exact', () => {
@@ -78,7 +78,7 @@ test('T-R2-05 pins are exact', () => {
   for (const c of companions) assert.match(c.version, /^[0-9]+\.[0-9]+\.[0-9]+$/, c.name);
   const released = companions.filter((c) => ['deploy-it', 'reconcile-it'].includes(c.name));
   assert.ok(released.length === 2 && released.every((c) => c.status === 'published'));
-  assert.deepEqual(Object.fromEntries(released.map((c) => [c.name, c.version])), { 'deploy-it': '1.0.0', 'reconcile-it': '1.0.1' });
+  assert.deepEqual(Object.fromEntries(released.map((c) => [c.name, c.version])), { 'deploy-it': '1.1.0', 'reconcile-it': '1.1.0' });
   for (const bad of ['^0.3.0', 'latest']) {
     const d = scratchRoot();
     const c = json('core/companions.json');
@@ -181,9 +181,9 @@ test('T-R2-11 install-time dependency resolution observed [REAL]', (t) => {
   assert.equal(add.status, 0, add.stdout + add.stderr);
   const inst = sh('claude', ['plugin', 'install', 'do-it@devotts'], { env, timeout: 240000 });
   const list = strip(sh('claude', ['plugin', 'list'], { env }).stdout);
-  const required = ['prompt-it', 'plan-it', 'build-it', 'review-it', 'conclude-it'];
+  const required = ['prompt-it', 'plan-it', 'build-it', 'review-it', 'deploy-it', 'conclude-it', 'reconcile-it'];
   const listed = required.filter((n) => new RegExp(`${n}@devotts`).test(list));
-  const resolved = inst.status === 0 && listed.length === 5;
+  const resolved = inst.status === 0 && listed.length === required.length;
   const rec = resolved
     ? { case: 'T-R2-11', outcome: 'resolved', host_version: sh('claude', ['--version']).stdout.trim(), companions_listed: listed, install_stdout: strip(inst.stdout).trim() }
     : { case: 'T-R2-11', outcome: 'unresolved', exit_code: inst.status, error: strip(inst.stdout + inst.stderr).trim(), companions_listed: listed };
@@ -195,7 +195,7 @@ test('T-R2-11 install-time dependency resolution observed [REAL]', (t) => {
 
 const SPINE = join(ROOT, 'core/spine/do-it.mjs');
 const spineMissing = 'IMPLEMENTED-NOT-VERIFIED: core/spine/do-it.mjs not shipped yet (epic S1 doctor --install)';
-const REQUIRED = ['prompt-it', 'plan-it', 'build-it', 'review-it', 'conclude-it'];
+const REQUIRED = ['prompt-it', 'plan-it', 'build-it', 'review-it', 'conclude-it', 'deploy-it', 'reconcile-it'];
 
 for (const [id, host] of [['T-R2-12', 'codex'], ['T-R2-13', 'opencode']]) {
   test(`${id} ${host} fallback install dry-run [REAL]`, (t) => {
@@ -206,7 +206,7 @@ for (const [id, host] of [['T-R2-12', 'codex'], ['T-R2-13', 'opencode']]) {
     const lines = r.stdout.split('\n').filter((l) => l.startsWith('npx skills add'));
     assert.deepEqual(lines, REQUIRED.map((n) => `npx skills add DevOtts/${n} -a ${host}`));
     // K2-04: optional companions are listed, marked optional, and never in the required set.
-    assert.doesNotMatch(r.stdout.split('\n').filter((l) => !l.startsWith('optional:')).join('\n'), /parallel-lifecycle|deploy-it|reconcile-it/);
+    assert.doesNotMatch(r.stdout.split('\n').filter((l) => !l.startsWith('optional:')).join('\n'), /parallel-lifecycle|init-it|doc-it/);
     const written = readdirSync(work).filter((f) => f !== '.do-it');
     assert.deepEqual(written, []);
   });
@@ -231,7 +231,7 @@ test('T-R2-14 install fallback ends in PARTIAL_FAILURE then recovers [REAL]', (t
   const r2 = spawnSync(process.execPath, [SPINE, 'doctor', '--install', '--host', 'codex'], { cwd: work, encoding: 'utf8', env });
   assert.equal(r2.status, 0, r2.stdout + r2.stderr);
   const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean);
-  assert.equal(calls.length, 3, 'only the missing three are installed');
+  assert.equal(calls.length, REQUIRED.length - 2, 'only the missing ones (build-it onwards) are installed');
 });
 
 test('T-R2-15 version consistency', () => {
