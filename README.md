@@ -64,7 +64,7 @@ In the morning you read one table. Each row says VERIFIED with the evidence file
 /plugin install do-it@devotts
 ```
 
-Installing `do-it@devotts` installs the family through `dependencies`: prompt-it, plan-it, build-it, review-it and conclude-it. We checked this on a real Claude Code install and the host resolved all five.
+Installing `do-it@devotts` installs the family through `dependencies`: prompt-it, plan-it, build-it, review-it, deploy-it, conclude-it and reconcile-it. We checked this on a real Claude Code install and the host resolved all seven.
 
 `/do-it:do-it` runs the whole lifecycle. To run one stage alone, use its short command; each hands off to the companion's own skill (`plan-it:plan-it` and so on) and does not start a full run:
 
@@ -74,11 +74,11 @@ Installing `do-it@devotts` installs the family through `dependencies`: prompt-it
 | `/do-it:plan` | plan-it |
 | `/do-it:build` | build-it |
 | `/do-it:review` | review-it |
-| `/do-it:deploy` | deploy-it (optional companion, installed from its own marketplace) |
+| `/do-it:deploy` | deploy-it |
 | `/do-it:conclude` | conclude-it |
-| `/do-it:reconcile` | reconcile-it (optional companion, installed from its own marketplace) |
+| `/do-it:reconcile` | reconcile-it |
 
-While do-it is enabled, prompt-it, plan-it, build-it, review-it and conclude-it hide their own lifecycle command from the slash menu, so each stage shows once; build-it, review-it and conclude-it also hide their helper skills. `IT_COMPANION_MENU=show` brings them back.
+While do-it is enabled, every companion (prompt-it, plan-it, build-it, review-it, deploy-it, conclude-it, reconcile-it) hides its own skills from the slash menu, so each stage shows once, as `/do-it:<stage>`. `IT_COMPANION_MENU=show` brings them back.
 
 ### Codex
 
@@ -266,16 +266,16 @@ do-it/
 | [plan-it](https://github.com/DevOtts/plan-it) | turns an idea into specs and a delivery package |
 | [build-it](https://github.com/DevOtts/build-it) | builds to a numbered definition of done |
 | [review-it](https://github.com/DevOtts/review-it) | reviews diffs and verifies deploys |
-| deploy-it | an adapter contract, run through the deploy stage |
+| [deploy-it](https://github.com/DevOtts/deploy-it) | deploys as ordered, verified, reversible legs declared in an adapter |
 | [conclude-it](https://github.com/DevOtts/conclude-it) | closes the session and archives |
-| reconcile-it | scan, plan, apply with approval (the `reconcile` preset runs it inside do-it; `/do-it:reconcile` needs the optional reconcile-it companion) |
+| [reconcile-it](https://github.com/DevOtts/reconcile-it) | takes stock of drifted branches and worktrees: scan, plan, apply with approval |
 | [parallel-lifecycle](https://github.com/DevOtts/parallel-lifecycle) | worktree isolation for parallel slices |
 | [doc-it](https://github.com/DevOtts/doc-it) (optional) | documentation rules and checks: source tiers, archive closeout, expiry, stale checkout |
 | [init-it](https://github.com/DevOtts/init-it) (optional) | registers a session against an implementation |
 
 ## Status
 
-Version 1.1.2. The first stable release was 1.0.0.
+Version 1.1.3. The first stable release was 1.0.0.
 
 In it: the spine and its commands, five presets, ten personas, the token meter, the owner pack with three renderers, the review-loop convergence controller, adapters for Claude Code, Codex, OpenCode and Engine, the plugin and marketplace, the review-it checkpoint policy enforced from `READINESS.json` at the finish line, and the fixtures that back the claims above.
 
