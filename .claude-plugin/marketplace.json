@@ -9,7 +9,7 @@
     {
       "name": "do-it",
       "source": "./plugins/do-it",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "description": "One conductor for the whole *-it lifecycle.",
       "author": {
         "name": "DevOtts",
@@ -104,9 +104,9 @@
         "source": "git-subdir",
         "url": "https://github.com/DevOtts/conclude-it.git",
         "path": "plugins/conclude-it",
-        "ref": "v2.4.0"
+        "ref": "v2.4.1"
       },
-      "version": "2.4.0",
+      "version": "2.4.1",
       "author": {
         "name": "DevOtts",
         "url": "https://github.com/DevOtts"

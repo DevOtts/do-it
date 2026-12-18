@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.1 — 2026-12-17
+Pins conclude-it 2.4.1: `do-it migrate --ledger` now converts every index format found in real ledgers (repo-root-prefixed links, list-format indexes, mixed table + list) without broken links or duplicate entries, and `conclude-it ledger convert --repair` fixes an index written by 2.4.0.
+
 ## 1.2.0 — 2026-12-17
 One home: every stage of the family keeps its files under one `.do-it/` folder (one-home CONTRACT v1.0).
 
