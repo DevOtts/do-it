@@ -2,3 +2,18 @@
 node_modules/
 .secrets
 .worktrees/
+
+# do-it one-home (migrate)
+.taskstate
+.plan-it/*.state.json
+.review-it
+.build-it-reports
+.fable-it-reports
+.plan-it
+.do-it/runs/
+.do-it/*/state/
+.do-it/plan/*.state.json
+.do-it/plan/state.json
+.do-it/build/reports/
+.do-it/deploy/router.lock
+.do-it/deploy/last-run.json
