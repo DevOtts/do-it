@@ -4,7 +4,8 @@
 
 Progress: 23%
 Tasks: 81 · verified 0 (claims) · re-checked 0 · done 31 · in-progress 30 · blocked 0 · not-started 20
-Updated: 2026-11-13T20:11:39Z
+Updated: 2026-12-23T17:39:23Z
+Closed: yes
 
 ## Blocked
 
@@ -141,6 +142,7 @@ None
 
 ## History (latest 20)
 
+- 2026-12-23T17:39:23Z *: open → closed by conclude-it — entregue na 1.3.0; quadro não atualizado
 - 2026-11-13T20:11:39Z Q2-07: not-started → in-progress by build-it
 - 2026-11-13T20:11:39Z Q2-06: not-started → in-progress by build-it
 - 2026-11-13T20:11:39Z Q2-05: not-started → in-progress by build-it
@@ -160,4 +162,3 @@ None
 - 2026-11-13T20:11:38Z V2-07: not-started → in-progress by build-it
 - 2026-11-13T20:11:38Z V2-06: not-started → in-progress by build-it
 - 2026-11-13T20:11:38Z V2-05: not-started → in-progress by build-it
-- 2026-11-13T20:11:38Z V2-04: not-started → in-progress by build-it

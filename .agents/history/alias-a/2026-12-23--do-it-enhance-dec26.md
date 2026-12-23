@@ -26,9 +26,9 @@ generated: { by: "conclude-it/2.4.1", at: "2026-12-23T03:46:21Z" }
 
 **Files touched**
 - core/spine/src/gate-*.mjs, core/gates/: the gates and runner adapters
-- docs/implementation/resumable-test-gates/: contract v2.3, reviews, outcome
+- docs/implementation/0-done/resumable-test-gates/: contract v2.3, reviews, outcome
 - tests/catalog/private-names.test.mjs: guard against private names
 
-**Pointers:** docs/implementation/resumable-test-gates/README.md (outcome and next steps), delivery/CONTRACT.md A34
+**Pointers:** docs/implementation/0-done/resumable-test-gates/README.md (outcome and next steps), delivery/CONTRACT.md A34
 
-**Next:** 1.3.1 (gate queue waits on memory "warn"), 1.4 (per-test reuse), closing the package board (needs an owner note)
+**Next:** 1.3.1 (gate queue waits on memory "warn"), 1.4 (per-test reuse)

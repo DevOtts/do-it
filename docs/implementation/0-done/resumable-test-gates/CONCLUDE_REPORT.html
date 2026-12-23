@@ -82,7 +82,7 @@
 <tr><td>Installed plugin 1.3.0</td><td><b>GREEN</b></td><td>Scratch project: first run 4 ran, same tree 4 reused, after an edit all 4 ran and the gate failed as it should</td></tr>
 <tr><td>Paid live host tests</td><td><b>NOT RUN</b></td><td>They call paid models</td></tr>
 <tr><td>Full jest suite run twice</td><td><b>NOT MEASURED</b></td><td>Only one folder was measured: 93 s, then 51 s</td></tr>
-<tr><td>Finish line</td><td><b>OPEN</b></td><td>7 rows still open from a planning run parked on 2026-12-17</td></tr>
+<tr><td>Finish line</td><td><b>CLOSED</b></td><td>Closed by the owner on 2026-12-23: the planning run was abandoned and the work shipped outside it</td></tr>
 </table></div>
 <h2>What was done</h2>
 <div class="card"><h3>
@@ -120,18 +120,18 @@
 </div>
 <div class="card"><h3>
 <span class="id">5</span>
- This package is not archived
- <span class="badge b-act">owner decision</span>
+ This package was archived with an owner note
+ <span class="badge b-ok">done</span>
 </h3>
-<p>The board shows 0 of 81 tasks verified because it was not updated during the build. Closing it needs a note from the owner.</p>
+<p>The board shows 0 of 81 tasks verified because it was not updated during the build. The owner closed it with the note: delivered in 1.3.0, board not updated.</p>
 <div class="test"><b>How to test</b><ul><li>Open <code>delivery/STATUS.md</code>.</li></ul></div>
 </div>
 <div class="card"><h3>
 <span class="id">6</span>
  Old local branches and worktrees
- <span class="badge b-act">owner decision</span>
+ <span class="badge b-ok">done</span>
 </h3>
-<p>They carry the old history and must not be pushed. The rescue step of reconcile-it pushes, so it must not be used on them.</p>
+<p>20 worktrees and 20 local branches with the old history were removed, plus 13 remote branches already in 1.3.0. Three local branches stay (one unpublished plan, two in outside worktrees); they must not be pushed.</p>
 <div class="test"><b>How to test</b><ul><li>Run <code>git worktree list</code>.</li></ul></div>
 </div>
 <script>

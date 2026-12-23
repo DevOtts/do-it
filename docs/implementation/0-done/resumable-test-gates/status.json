@@ -2,9 +2,9 @@
   "schema": 1,
   "implementation": "resumable-test-gates",
   "title": "resumable-test-gates",
-  "updated_at": "2026-11-13T20:11:39Z",
+  "updated_at": "2026-12-23T17:39:23Z",
   "approximate": false,
-  "closed": false,
+  "closed": true,
   "waves": [
     {
       "id": "W1",
@@ -3390,6 +3390,15 @@
       "to": "in-progress",
       "by": "build-it",
       "note": null
+    },
+    {
+      "at": "2026-12-23T17:39:23Z",
+      "task": "*",
+      "from": "open",
+      "to": "closed",
+      "by": "conclude-it",
+      "note": "entregue na 1.3.0; quadro não atualizado",
+      "board_sha256": "7b0932822fb72aa9b2dd503a7543cf003df9c85e93392e151d27f191275ceac3"
     }
   ]
 }
