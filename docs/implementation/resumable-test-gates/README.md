@@ -1,6 +1,20 @@
 # resumable-test-gates: never re-run a test that already passed on the same code
 
-Status: proposal, 2026-11-06. Nothing is built. Opened by the session `study-bateria-testes-tempo` (in the pilot consumer),
+> **Shipped as do-it 1.3.0 on 2026-12-23, with a narrower promise than this proposal.** The text below is the original
+> proposal. What the gate does now is in [`delivery/CONTRACT.md`](delivery/CONTRACT.md) (v2.3, amendment A34), and it
+> wins wherever the two differ:
+>
+> - The same tree reuses every file that passed. Any other change reruns the whole leg. Rerunning only the tests an
+>   edit affects was built and withdrawn: on 9 real commits it saved nothing once it was safe, and review found
+>   ordinary code where it reused an outdated PASS (`plan/reviews/CP-04-adversarial*.md`).
+> - The flag is `--scope`, not `--tier`.
+>
+> **Next, 1.3.1:** `gate queue` and `gate run` should not wait only because swap is full (macOS reports "warn" with
+> plenty of free memory); the `submodule-unknown` warning should name the folder and respect `gates.inert`; deploy-it
+> should call `gate train --check-tree`; a declared gate should not need `--branch` when there is no `main`.
+> **1.4:** per-test reuse between commits. **Not measured:** a full jest suite run twice.
+
+Status: shipped in 1.3.0 (see above); written as a proposal on 2026-11-06. Opened by the session `study-bateria-testes-tempo` (in the pilot consumer),
 after the owner's reply: *"Se o teste tem 700 testes, já rodamos 500 com sucesso e deu um erro, reiniciar os 500 é um
 absurdo. A própria implementation deveria salvar esse status."* Diagnosis it builds on:
 https://claude.ai/artifact/72H7m7ycfvBpsS2e2zm8Hk (`/read-chat "study-bateria-testes-tempo"` for the full context).

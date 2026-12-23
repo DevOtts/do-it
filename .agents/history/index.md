@@ -4,6 +4,10 @@ title: "Session history (do-it)"
 description: "One card per session that worked here, newest first. Read the card before distilling a transcript."
 ---
 
+# 2026-12
+
+* [do-it-enhance-dec26](alias-a/2026-12-23--do-it-enhance-dec26.md) - do-it 1.3.0 released (resumable test gates, safe resume); private details removed from the public repos' history
+
 # 2026-11
 
 * [do-it-1.1.0-exec](alias-a/2026-11-13--do-it-1.1.0-exec.md) - do-it 1.1.0 released (v1.1.0 @88e4152) + 6 sibling tags; CP-01..04 PASS; F1/F2 for 1.1.1

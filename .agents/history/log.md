@@ -1,5 +1,8 @@
 # Session log
 
+## 2026-12-23
+* **Session**: [do-it-enhance-dec26](alias-a/2026-12-23--do-it-enhance-dec26.md) — alias-a · shipped
+
 ## 2026-11-13
 * **Session**: [do-it-1.1.0-exec](alias-a/2026-11-13--do-it-1.1.0-exec.md) — alias-a · done-with-residuals
 
