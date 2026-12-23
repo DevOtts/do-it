@@ -94,3 +94,20 @@ test('T-P1-18 reconcile cannot apply before approval', () => {
 test('lint stays inside the lane and repo root resolves', () => {
   assert.ok(fs.existsSync(path.join(REPO, 'delivery', 'CONTRACT.md')));
 });
+
+test('T-S2-15 feature carries gate-train between review and deploy', () => {
+  const r = run(LINT, [PIPELINES]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /pipelines: drain, feature, investigate-fix, reconcile, review-loop/);
+  const steps = parseYaml(fs.readFileSync(path.join(PIPELINES, 'feature.yaml'), 'utf8')).steps;
+  const ids = steps.map((s) => s.id);
+  const gt = steps.find((s) => s.id === 'gate-train');
+  assert.ok(gt, 'gate-train step exists');
+  assert.equal(gt.type, 'code');
+  assert.equal(gt.adapter, 'gate-train');
+  assert.deepEqual(gt.needs, ['review']);
+  assert.ok(ids.indexOf('review') < ids.indexOf('gate-train') && ids.indexOf('gate-train') < ids.indexOf('deploy'));
+  assert.deepEqual(steps.find((s) => s.id === 'deploy').needs, ['gate-train']);
+  const mirror = run(path.join(REPO, 'scripts', 'sync-mirror.mjs'), ['--check']);
+  assert.equal(mirror.code, 0, mirror.out);
+});

@@ -24,6 +24,7 @@ export const SETTINGS_DEFAULTS = {
     nightly: null,
     peak_mb: null,
     reuse: { core: [], always_run: [], never_reuse: [], env: [], env_files: [] },
+    inert: [],
     queue: { budget_pct: null, timeout_s: null, swap_used_max_mb: null },
   },
 };

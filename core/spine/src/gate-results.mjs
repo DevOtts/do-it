@@ -360,7 +360,8 @@ export function gateFold(rows, keyNow, now, opts) {
   if (items.length === 0 && (source === 'none' || source === 'unavailable')) { out.reason = 'no-store'; return out; }
   const K = keyNow.key;
 
-  // step 2: de-dup start/finish on (type, run_id, file, leg); step 3: run table
+  // step 2: de-dup start/finish on (type, run_id, file, leg, key); step 3: run table. The key joined the tuple for A33's
+  // post-run re-key (removed by A34); it stays: two rows of one run on different keys are different facts
   const seen = new Set();
   const runs = new Map();
   const cleans = [];
@@ -371,7 +372,7 @@ export function gateFold(rows, keyNow, now, opts) {
     if (!it.ok) { corrupts.push({ pos: it.pos, attributed: it.file !== undefined }); continue; }
     const r = it.row;
     if (r.type === 'start' || r.type === 'finish') {
-      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit');
+      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit') + '\0' + r.key;
       if (seen.has(k)) continue;
       seen.add(k);
       (r.type === 'start' ? starts : finishes).push({ pos: it.pos, row: r });
@@ -385,6 +386,8 @@ export function gateFold(rows, keyNow, now, opts) {
   }
   let horizon = null;
   for (let i = cleans.length - 1; i >= 0; i--) {
+    // the TTL horizon is per leg (R9, A4): a clean run of another leg never expires this leg's rows
+    if ((cleans[i].row.leg || 'unit') !== (o.leg || 'unit')) continue;
     const run = runs.get(cleans[i].row.run_id);
     if (run && run.end && run.end.tainted === true) continue;
     const h = gateFoldMs(run && run.start ? run.start.at : cleans[i].row.at);
@@ -508,6 +511,19 @@ export function gateFold(rows, keyNow, now, opts) {
 
   // step 10: no usable finish on the key
   if (usable.length === 0) {
+    // A5: FLAKY is file-sticky for 7 days across a key change, even before the new key has a row (streak 0)
+    if (carry) {
+      const others = norm.filter((f) => f.row.key !== K);
+      if (others.length) {
+        const prev = others[others.length - 1].row.components || {};
+        const nowC = keyNow.components || {};
+        out.invalidated = GATE_COMPONENT_ORDER.filter((c) => (prev[c] === undefined ? null : prev[c]) !== (nowC[c] === undefined ? null : nowC[c]));
+      }
+      out.state = 'FLAKY';
+      out.flakyPasses = 0;
+      out.reason = 'flaky-carry';
+      return out;
+    }
     const ignored = onKey.filter((f) => f.ignore !== null);
     if (ignored.length) {
       out.reason = ignored[ignored.length - 1].ignore;
@@ -688,7 +704,7 @@ export function gateStoreUnlock(store, lock) {
 
 // == compaction (D11, D12; CONTRACT §8 M5) ==
 // Fold-preserving reduction over scan-ordered lines: drops only (1) start/finish duplicates on
-// (type, run_id, file, leg) after the first, (2) start rows whose (run_id, file, leg) has a finish, and (3) run rows
+// (type, run_id, file, leg, key) after the first, (2) start rows whose (run_id, file, leg) has a finish, and (3) run rows
 // (run_start, run_end) of runs that own no kept row and wrote no clean row. Corrupt lines are kept verbatim. Every
 // other row is kept, so fold(compact(rows)) equals fold(rows) for every key and every now (T-L1-14).
 export function gateStoreReduce(lines) {
@@ -704,7 +720,7 @@ export function gateStoreReduce(lines) {
     const r = p.row;
     if (!r) return;
     if (r.type === 'start' || r.type === 'finish') {
-      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit');
+      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit') + '\0' + r.key;
       if (seen.has(k)) { keep[i] = false; return; }
       seen.add(k);
       if (r.type === 'start' && finished.has(r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit'))) { keep[i] = false; return; }
@@ -729,24 +745,6 @@ function gateStoreSizes(dir) {
     try { out[s.name] = fs.statSync(path.join(dir, s.name)).size; } catch { /* vanished */ }
   }
   return out;
-}
-
-export function gateStoreFlakyView(store, lines, now) {
-  const items = lines.map((raw, pos) => gateStoreItem(raw, pos));
-  const byFile = new Map();
-  for (const it of items) {
-    if (!it.ok || it.row.type !== 'finish') continue;
-    byFile.set(it.row.file + '\0' + (it.row.leg || 'unit'), it.row);
-  }
-  const files = [];
-  for (const [fk, last] of byFile) {
-    const [file, leg] = fk.split('\0');
-    const f = gateFold(items, { key: last.key, components: last.components || {} }, now, { file, leg, resume: true });
-    if (f.state === 'FLAKY' || f.state === 'UNSTABLE_UNDER_REUSE') files.push({ file, leg, key: last.key, state: f.state });
-  }
-  files.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.leg < b.leg ? -1 : 1));
-  atomicWriteJson(path.join(store.dir, 'views', 'flaky.json'), { schema: 'rtg-flaky-view/1', at: new Date(now).toISOString(), files });
-  return files.length;
 }
 
 // gateStoreCompact(store, {now, env, procStart, settleMs, log}) => {outcome, states, ...}
@@ -810,8 +808,8 @@ export function gateStoreCompact(store, opts) {
       try { fs.unlinkSync(path.join(dir, name)); } catch { /* already gone */ }
     }
     if (late > 0) log('[gate-results] ' + late + ' late rows recovered');
-    // 6: derived view, release
-    try { gateStoreFlakyView(store, kept, now); } catch { /* derived, never authoritative */ }
+    // 6: release. The quarantine view (views/flaky.json, do-it-gate-flaky-view/1) has one writer, `gate run`
+    // (gateVerdictWriteView); compaction never folds rows into a second format (CP F-V2-3).
     gateStoreUnlock(store, lock);
     states.push('COMPACTED');
     return { outcome: 'COMPACTED', states, kept: kept.length, read: read.lines.length, late };

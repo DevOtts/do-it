@@ -71,3 +71,15 @@ test('T-P1-17 only five dispositions exist', () => {
   assert.equal(r.code, 1);
   assert.match(r.out, /DISPOSITION_INVALID/);
 });
+
+test('T-S2-15 drain carries gate-train after execute-waves and before ledger-check', () => {
+  const steps = drainSteps();
+  const ids = steps.map((s) => s.id);
+  const gt = steps.find((s) => s.id === 'gate-train');
+  assert.ok(gt, 'gate-train step exists');
+  assert.equal(gt.type, 'code');
+  assert.equal(gt.adapter, 'gate-train');
+  assert.deepEqual(gt.needs, ['execute-waves']);
+  assert.ok(ids.indexOf('execute-waves') < ids.indexOf('gate-train') && ids.indexOf('gate-train') < ids.indexOf('ledger-check'));
+  assert.deepEqual(steps.find((s) => s.id === 'ledger-check').needs, ['gate-train']);
+});

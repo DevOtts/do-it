@@ -1,6 +1,6 @@
 {
   "host": "codex",
-  "version_probed": "0.156.1",
+  "version_probed": "0.179.0",
   "spawn": { "native": false, "per_spawn_model": true, "max_parallel": 1 },
   "ask": { "native": false, "max_questions": 4 },
   "continue": { "headless": true },

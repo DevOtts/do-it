@@ -26,18 +26,25 @@ import { runCardWrite } from './run-card.mjs';
 import { resolveSession } from './session.mjs';
 import { registerSessionRun } from './sessions.mjs';
 import { loadSettings } from './settings.mjs';
+import { gateQueueCmd } from './gate-queue.mjs';
+import { gateRunCmd } from './gate-run.mjs';
+import { gateDecideCmd, gateResultsCmd } from './gate-verdict.mjs';
+import { gatePushCmd, gateNightlyCmd, gateScheduleCmd } from './gate-schedule.mjs';
+import { gateTrainCmd } from './gate-train.mjs';
 import { gateStop } from './stopgate.mjs';
 import { advanceRunStatus, cleanReason, loadState, newRunId, newState, runDir, selectRunId, takeOvers, unreadableRuns, writeState } from './state.mjs';
 import { gateVerify } from './verify.mjs';
 import { DO_IT_VERSION } from './version.mjs';
 
-export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'apply', 'no-links', 'ledger', 'list-blockers']);
+export const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'resume', 'clean', 'status', 'apply', 'no-links', 'ledger', 'list-blockers', 'print']);
 export const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor', 'migrate'];
 
 export function parseArgs(argv) {
   const out = { positionals: [], flags: {}, sets: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    // CONTRACT §11 A7: every token after the first bare `--` goes verbatim to the runner (never parsed as flags)
+    if (a === '--') { out.passthrough = argv.slice(i + 1); break; }
     if (a === '-v') { out.flags.version = true; continue; }
     if (!a.startsWith('--')) { out.positionals.push(a); continue; }
     let name = a.slice(2);
@@ -98,7 +105,8 @@ export function dispatch(ctx, args) {
 }
 
 // In-process entry: no process globals are read or written, so tests and the
-// built file share one code path. Returns { exit, stdout }.
+// built file share one code path. Returns { exit, stdout }, or a Promise of it for the asynchronous gate
+// subcommands (`gate run`, `gate queue`, `gate push`: queue admission waits without blocking signals).
 export function cliMain(argv, opts) {
   const args = parseArgs(argv);
   const json = !!args.flags.json;
@@ -122,12 +130,20 @@ export function cliMain(argv, opts) {
       result = dispatch(ctx, args);
     }
   } catch (e) {
-    if (e instanceof CliError) {
-      result = { outcome: e.outcome, exit: e.exit, ...e.extra };
-    } else {
-      result = { outcome: 'INTERNAL_ERROR', exit: 1, message: String(e && e.message ? e.message : e) };
-    }
+    result = cliErrorResult(e);
   }
+  if (result && typeof result.then === 'function') {
+    return result.then((r) => cliFinish(r, ctx, json), (e) => cliFinish(cliErrorResult(e), ctx, json));
+  }
+  return cliFinish(result, ctx, json);
+}
+
+export function cliErrorResult(e) {
+  if (e instanceof CliError) return { outcome: e.outcome, exit: e.exit, ...e.extra };
+  return { outcome: 'INTERNAL_ERROR', exit: 1, message: String(e && e.message ? e.message : e) };
+}
+
+export function cliFinish(result, ctx, json) {
   const exit = typeof result.exit === 'number' ? result.exit : 0;
   result.exit = exit;
   if (ctx) {
@@ -212,6 +228,8 @@ export function cmdStatus(ctx, args) {
   };
 }
 
+export const GATE_SUBCOMMANDS = ['verify', 'conclude', 'advance', 'build', 'stop', 'route', 'ceiling', 'escalate', 'run', 'results', 'decide', 'queue', 'push', 'train', 'nightly', 'schedule'];
+
 export function cmdGate(ctx, args) {
   const sub = args.positionals[1];
   switch (sub) {
@@ -223,8 +241,17 @@ export function cmdGate(ctx, args) {
     case 'route': return gateRoute(ctx, args);
     case 'ceiling': return gateCeiling(ctx, args);
     case 'escalate': return gateEscalate(ctx, args);
+    // test gates (resumable test gates, CONTRACT §3, §11 A7): run-free, never selectRunId, no .do-it/ needed
+    case 'run': return gateRunCmd(ctx, args);
+    case 'results': return gateResultsCmd(ctx, args);
+    case 'decide': return gateDecideCmd(ctx, args);
+    case 'queue': return gateQueueCmd(ctx, args);
+    case 'push': return gatePushCmd(ctx, args);
+    case 'train': return gateTrainCmd(ctx, args);
+    case 'nightly': return gateNightlyCmd(ctx, args);
+    case 'schedule': return gateScheduleCmd(ctx, args);
     default:
-      throw fail('USAGE', 1, { message: 'gate needs a subcommand', subcommands: ['verify', 'conclude', 'advance', 'build', 'stop', 'route', 'ceiling', 'escalate'] });
+      throw fail('USAGE', 1, { message: 'gate needs a subcommand', subcommands: GATE_SUBCOMMANDS });
   }
 }
 

@@ -154,7 +154,7 @@ test('CP03 R3-S1-H7 the registry records start, resume and take-over; stale entr
   assert.equal(b.code, 0);
 });
 
-// R3-S1-M6: one unattributed OPEN row of a 1.0.x board; B's own 10 rows set DONE.
+// R3-S1-M6: one unattributed OPEN row of a 1.0.x board; B's own 11 rows set DONE.
 function closeAllOf(repo, runId) {
   const f = path.join(repo.doIt, 'finish-line.json');
   const fl = readJson(f);
@@ -177,7 +177,7 @@ test('CP03 R3-S1-M6 on a 1.0.x board with an open legacy row a 1.1 run reaches F
   const ex = real(repo, ['gate', 'stop', '--run', b]);
   assert.equal(ex.out.outcome, 'STOP_ALLOWED', 'views and gate agree: ' + ex.stdout);
   const st = real(repo, ['status', '--run', b]);
-  assert.match(st.out.board, /FINISH LINE: 10 of 10 closed/);
+  assert.match(st.out.board, /FINISH LINE: 11 of 11 closed/);
   assert.doesNotMatch(st.out.board, /old-slice-T-9/);
   const h = real(repo, ['handoff', '--run', b]);
   assert.doesNotMatch(fs.readFileSync(path.join(runDirOf(repo, b), 'handoff.md'), 'utf8'), /old-slice-T-9/, h.stdout);

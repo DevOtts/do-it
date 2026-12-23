@@ -32,7 +32,8 @@ Rules: `exit_code` mirrors `status` (ok 0, failed 1, needs_human 2, blocked/usag
 
 ## 5. Finish line, owner pack, ledger
 - `finish-line.json`: `{rows:[{id,kind:"wave|package|dod",state:"OPEN|DONE|PARKED|BLOCKED",evidence,owner_question,reason,archived_to}]}`. The run may close only when every row is DONE, PARKED with a question, or BLOCKED with a reason.
-- `owner-pack.json`: `{pack_id, run_id, questions:[{n,kind:"ratify|owner-gate|attended|review-cap|default",text,options,recommendation,default,reversible}], created_at}`. Reply grammar: `<n> <answer>` tokens, `all except 4 7`, `n: free text`.
+- `owner-pack.json`: `{pack_id, run_id, questions:[{n,kind:"ratify|owner-gate|attended|review-cap|train-closed|default",text,options,recommendation,default,reversible}], created_at}`. Reply grammar: `<n> <answer>` tokens, `all except 4 7`, `n: free text`.
+- Train gate rows (`do-it gate train`): the run-scoped row `gate-train:{run_id}` (kind `package`) and the pipeline step row `gate-train` (kind `wave`). The run row is DONE with evidence `runs/{run_id}/gate-train.json` on a pass or a skip, BLOCKED with the verdict line on a failure, and PARKED with the `review-cap` question when `review.max_rounds` failed rounds end the run ESCALATED; the step row closes only on a pass or a skip, so `deploy` waits on it. A `train-closed` question closes an incomplete train only when its `answers.json` row has `source: reply` and the answer `closed`.
 - `ledger.json`: DoD rows with their latest verdict and evidence; conclude refuses to close with an unaccounted row, a live worker or a pending wake-up.
 
 ## 6. Settings (`.do-it/settings.json`; global `~/.do-it/settings.json`)
@@ -51,19 +52,20 @@ Rules: `exit_code` mirrors `status` (ok 0, failed 1, needs_human 2, blocked/usag
   "observability": { "provider": "none" },
   "gates": { "on_push": null, "on_train_complete": null, "nightly": null, "peak_mb": null,
              "reuse": { "core": [], "always_run": [], "never_reuse": [], "env": [], "env_files": [] },
+             "inert": [],
              "queue": { "budget_pct": null, "timeout_s": null, "swap_used_max_mb": null } } }
 ```
-`gates` (resumable test gates) has twelve leaves, all defaulting to `null` or `[]`; a stage left `null` runs as a visible `[skip] <stage>: no gate declared`, never a silent pass. `gates.queue.*` is honoured from the global file only (`~/.do-it/settings.json`); a workspace or run-flag value is ignored and listed. The effective values (budget 60 percent, timeout 14400 s) come from one helper, `gatesQueueSettings`. A gate command that is one long unbroken token with no spaces trips the secret scan (`SETTINGS_SECRET_VALUE`); a normal command line with spaces does not.
+`gates` (resumable test gates) has thirteen leaves, all defaulting to `null` or `[]`; a stage left `null` runs as a visible `[skip] <stage>: no gate declared`, never a silent pass. `gates.queue.*` is honoured from the global file only (`~/.do-it/settings.json`); a workspace or run-flag value is ignored and listed. The effective values (budget 60 percent, timeout 14400 s) come from one helper, `gatesQueueSettings`. `gates.inert` (globs, default empty) declares files no test reads: they leave the unclaimed-files digest that every NARROW key carries, so editing them reruns nothing. A wrong declaration is the owner's fail-open; it is honoured from the workspace file or a run flag only, and every gate run names the declared patterns. A gate command that is one long unbroken token with no spaces trips the secret scan (`SETTINGS_SECRET_VALUE`); a normal command line with spaces does not.
 
 Precedence: run flag, workspace, global, defaults. Secrets hold references only. Ceilings: whichever of absolute or window-percent fires first.
 
 ## 7. `.do-it/` layout
 ```
 .do-it/ settings.json  .env.example  finish-line.json
-  runs/<run-id>/ state.json events.jsonl ledger.json token-meter.jsonl briefs/ results/ owner-pack.{json,html,md} handoff.md
+  runs/<run-id>/ state.json events.jsonl ledger.json token-meter.jsonl briefs/ results/ owner-pack.{json,html,md} gate-train.json handoff.md
   plan/ (READINESS.json DECISIONS.md)  build/  review/ (roteiro, ATTENDED-GATE.html)  deploy/  conclude/  reconcile/  digests/
 ```
-Outside: `.claude/ .agents/ .opencode/ .secrets/` and project deliverables in `docs/implementation/<x>/`. Git ignores `.do-it/runs/`; `settings.json` and `.env.example` may be committed (no secrets).
+Outside: `.claude/ .agents/ .opencode/ .secrets/` and project deliverables in `docs/implementation/<x>/`. `gate-train.json` is `{tree_sha, branch, verdict_line, source_runs[], at}`, written on every train outcome that ran the gate or skipped it, and `gate train --check-tree SHA` is the deploy-time check against it. Git ignores `.do-it/runs/`; `settings.json` and `.env.example` may be committed (no secrets).
 
 ## 8. Host adapter contract (`hosts/_interface/host-adapter.schema.json`)
 Calls: `spawn(role,tier,brief) -> result_path`, `ask(pack)`, `collect() -> answers`, `continue(handoff)`, `wake(at,prompt)`, `meter() -> usage|null`, plus drivers `isolation`, `secrets`, `stateStore`. `capabilities.json`: `{host, version_probed, spawn:{native:bool, per_spawn_model:bool, max_parallel}, ask:{native:bool, max_questions}, continue:{headless:bool}, wake:{native:bool}, meter:{provider_usage:bool, cache_fields:bool}, hooks:{stop_gate:bool}, isolation:[...], unknown:[...]}`. A missing capability triggers the documented fallback; an adapter that fails the shared conformance suite lists exactly what it skips and why.

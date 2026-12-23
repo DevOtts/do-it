@@ -1,0 +1,16 @@
+{
+  "note": "Repo-relative closure of tests/test_t01.py .. test_t10.py: the test file, every repo-local member, parent __init__ modules; conftest.py files are CORE and never members.",
+  "closures": {
+    "tests/test_t01.py": ["src/__init__.py", "src/pkg/__init__.py", "src/pkg/a.py", "src/pkg/d.py", "tests/test_t01.py"],
+    "tests/test_t02.py": ["src/__init__.py", "src/pkg/__init__.py", "src/pkg/d.py", "tests/test_t02.py"],
+    "tests/test_t03.py": ["src/__init__.py", "src/pkg/__init__.py", "src/pkg/b.py", "tests/test_t03.py"],
+    "tests/test_t04.py": ["src/pkg/__init__.py", "src/pkg/a.py", "src/pkg/d.py", "tests/test_t04.py"],
+    "tests/test_t05.py": ["tests/test_t05.py"],
+    "tests/test_t06.py": ["src/__init__.py", "src/pkg/__init__.py", "src/pkg/d.py", "tests/test_t06.py"],
+    "tests/test_t07.py": ["config/rules.yaml", "tests/test_t07.py"],
+    "tests/test_t08.py": ["tests/test_t08.py"],
+    "tests/test_t09.py": ["src/__init__.py", "src/pkg/__init__.py", "src/pkg/c.py", "tests/test_t09.py"],
+    "tests/test_t10.py": ["tests/test_t10.py"]
+  },
+  "wide": ["tests/test_t10.py"]
+}

@@ -11,25 +11,44 @@ import { NORMAL, alive, holderJson, sandbox, sleep, waitFor } from './q1-helpers
 
 const WARN = { ...NORMAL, pressure: 'warn' };
 
-// T-Q1-10's real-home listing is taken when this file loads and compared at the end of the last test.
-function listTree(dir) {
+// T-Q1-10 proves "sandboxed gates never touch the real queue" directly, not by diffing a shared directory (other sessions
+// use the machine queue, and every suite of the build runs under `gate queue`): (a) the sandbox's queue directory resolves
+// under the sandbox HOME and was used, (b) nothing in the real queue carries a sandbox marker (the sandbox prefixes of
+// tmp() in q1-helpers.mjs appear in every entry's cwd, command and label). Foreign activity and mtimes play no part.
+const REAL_QUEUE = path.join(os.homedir(), '.do-it', 'queue');
+const SANDBOX_MARKERS = ['dit-g3-home-', 'dit-g3-work-'];
+
+function underDir(parent, child) {
+  const rel = path.relative(fs.realpathSync(parent), fs.existsSync(child) ? fs.realpathSync(child) : path.resolve(child));
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+// => relative paths of the files under dir whose name or first 64 KiB carry a sandbox marker
+function markerLeaks(dir) {
   const out = [];
   const walk = (d) => {
     let names;
-    try { names = fs.readdirSync(d).sort(); } catch { return; }
+    try { names = fs.readdirSync(d); } catch { return; }
     for (const n of names) {
       const f = path.join(d, n);
-      const st = fs.lstatSync(f);
-      out.push(path.relative(dir, f) + ' ' + st.mtimeMs);
-      if (st.isDirectory()) walk(f);
+      let st;
+      try { st = fs.lstatSync(f); } catch { continue; }
+      if (st.isDirectory()) { walk(f); continue; }
+      if (!st.isFile()) continue;
+      let body = '';
+      try {
+        const fd = fs.openSync(f, 'r');
+        const buf = Buffer.alloc(Math.min(st.size, 65536));
+        fs.readSync(fd, buf, 0, buf.length, 0);
+        fs.closeSync(fd);
+        body = buf.toString('utf8');
+      } catch { continue; }
+      if (SANDBOX_MARKERS.some((m) => n.includes(m) || body.includes(m))) out.push(path.relative(dir, f));
     }
   };
-  if (!fs.existsSync(dir)) return 'absent';
   walk(dir);
-  return out.join('\n');
+  return out;
 }
-const REAL_QUEUE = path.join(os.homedir(), '.do-it', 'queue');
-const realBefore = listTree(REAL_QUEUE);
 
 test('T-Q1-02 pressure warn holds the gate (never started), revert to normal admits it', { timeout: 60000 }, async (t) => {
   const sb = sandbox(t, WARN);
@@ -271,7 +290,7 @@ test('T-Q1-14 rollback: SIGTERM / SIGINT while waiting remove the ticket, exit 1
   }
 });
 
-// Last in the file: compares the real home's queue listing taken when the file loaded.
+// The real queue is checked by marker, not by diffing a directory other sessions use (see markerLeaks).
 test('T-Q1-10 queue settings come from the sandboxed global layer only; a bad value fails before anything starts', { timeout: 60000 }, async (t) => {
   const sb = sandbox(t);
   const repo = path.join(sb.work, 'repo');
@@ -293,5 +312,25 @@ test('T-Q1-10 queue settings come from the sandboxed global layer only; a bad va
   assert.equal(bad.result().outcome, 'QUEUE_SETTINGS_INVALID');
   assert.equal(fs.existsSync(sb.file('started')), false);
   assert.deepEqual(sb.ls('tickets'), []);
-  assert.equal(listTree(REAL_QUEUE), realBefore, 'the real ~/.do-it/queue changed while this file ran');
+  // (a) the sandbox queue is under the sandbox HOME, and the gates above really used it
+  assert.ok(underDir(sb.home, sb.q), 'the sandbox queue resolves under the sandbox HOME: ' + sb.q);
+  assert.ok(fs.existsSync(sb.q), 'the sandboxed gates created their queue under the sandbox HOME');
+  assert.ok(!underDir(sb.home, REAL_QUEUE), 'the real queue is not under the sandbox HOME');
+  // (b) nothing in the real queue is ours
+  assert.deepEqual(markerLeaks(REAL_QUEUE), [], 'a sandboxed gate left an entry in the real ~/.do-it/queue');
+});
+
+test('T-Q1-10 the leak check is live: a planted sandbox entry in a stand-in queue is found, a misconfigured queue path is refused', (t) => {
+  const sb = sandbox(t);
+  const fake = path.join(sb.work, 'real-queue');
+  fs.mkdirSync(path.join(fake, 'tickets'), { recursive: true });
+  assert.deepEqual(markerLeaks(fake), [], 'an empty queue has no leak');
+  fs.writeFileSync(path.join(fake, 'tickets', '0000000001-1.json'), JSON.stringify({ cwd: sb.work, label: 'x' }));
+  assert.deepEqual(markerLeaks(fake), [path.join('tickets', '0000000001-1.json')]);
+  fs.rmSync(path.join(fake, 'tickets', '0000000001-1.json'));
+  fs.writeFileSync(path.join(fake, 'tickets', 'x-' + SANDBOX_MARKERS[0] + '.json'), '{}');
+  assert.equal(markerLeaks(fake).length, 1, 'a marker in the file name is found too');
+  // a gate whose HOME is not the sandbox HOME resolves a queue outside it
+  assert.equal(underDir(sb.home, path.join(os.homedir(), '.do-it', 'queue')), false);
+  assert.equal(underDir(sb.home, sb.q), true);
 });

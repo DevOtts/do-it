@@ -53,7 +53,7 @@ test('CP03 R4-S1-H8 run-level needs_human with no question, blocked or failed wi
   // one hook stop after all of them (each stop without progress counts toward patience)
   const hook = hookStop(repo, 'S');
   assert.equal(hook.out.outcome, 'STOP_REFUSED', hook.stdout);
-  assert.equal(hook.out.open.length, 10, 'the board still has its 10 open rows');
+  assert.equal(hook.out.open.length, 11, 'the board still has its 11 open rows');
   assert.equal(packOf(repo, a), null, 'no pack was written by a refused record');
 });
 

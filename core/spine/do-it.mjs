@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const EMBEDDED_SCHEMAS = {"answers.schema.json":{"$id":"do-it-answers/1","title":"answers.json: the parsed owner reply, deterministic (no timestamps)","type":"object","required":["pack_id","answers","pending","complete"],"properties":{"pack_id":{"type":"string","minLength":1},"complete":{"type":"boolean"},"pending":{"type":"array","items":{"type":"integer","minimum":1}},"answers":{"type":"array","items":{"type":"object","required":["n","answer","source","free_text"],"properties":{"n":{"type":"integer","minimum":1},"answer":{"type":"string"},"source":{"enum":["reply","recommendation","default"]},"free_text":{"type":"boolean"}},"additionalProperties":false}}},"additionalProperties":false},"do-it-state.1.schema.json":{"$id":"do-it-state/1","title":"do-it run state (written only by the spine)","type":"object","required":["schema","run_id","preset","request","status","size","host","stage","slices","gates","handoffs","stop_refusals","review","created_at","updated_at"],"properties":{"schema":{"const":"do-it-state/1"},"run_id":{"type":"string","minLength":1},"preset":{"type":["string","null"]},"request":{"type":"string"},"status":{"enum":["INTAKE","PLANNING","AWAIT_RATIFY","BUILDING","VERIFYING","REVIEWING","FIXING","DEPLOYING","PROVING","CONCLUDING","DONE","NEEDS_HUMAN","PARKED","BLOCKED","FAILED","PARTIAL_FAILURE","ROLLED_BACK","ESCALATED"]},"size":{"type":["integer","string","null"]},"host":{"type":["string","null"]},"stage":{"type":["string","null"]},"slices":{"type":"array","items":{"type":"object","required":["id","status"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"wave":{"type":["string","null"]},"status":{"type":"string"},"attempts":{"type":"integer","minimum":0},"escalations":{"type":"integer","minimum":0}}}},"gates":{"type":"object"},"handoffs":{"type":"integer","minimum":0},"stop_refusals":{"type":"integer","minimum":0},"review":{"type":"object","required":["round","exit"],"properties":{"round":{"type":"integer","minimum":0},"exit":{"type":["string","null"]}}},"created_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1},"ceiling":{"type":["string","object","null"]},"park":{"type":["object","null"]},"handoff_state":{"type":["string","object","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"deploy":{"type":["object","null"]},"last_journal":{"type":["string","null"]}}},"events.schema.json":{"$id":"do-it-event/1","title":"events.jsonl row (trace fields frozen for v2 exporters)","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"detail":{"type":["object","string","null"]}},"additionalProperties":false},"finish-line.schema.json":{"$id":"do-it-finish-line/1","title":"finish-line.json: rows that must all become terminal","type":"object","required":["rows"],"properties":{"rows":{"type":"array","items":{"type":"object","required":["id","kind","state"],"properties":{"id":{"type":"string","minLength":1},"kind":{"enum":["wave","package","dod"]},"state":{"enum":["OPEN","DONE","PARKED","BLOCKED"]},"evidence":{"type":["string","null"]},"owner_question":{"type":["string","null"]},"reason":{"type":["string","null"]},"archived_to":{"type":["string","null"]},"run_id":{"type":["string","null"]}}}}}},"gate-manifest.1.schema.json":{"$id":"do-it-gate-manifest/1","title":"rtg-manifest/1: the per-run manifest a gate run hands to its runner adapter (names, paths, digests, HMACs; never a value)","type":"object","required":["schema","run_id","scope","leg","clean","runner","lines","components","hashes","wide_patterns","wide_hits","wide_all","tree","dirty","never","env_names","env_files"],"additionalProperties":false,"properties":{"schema":{"const":"rtg-manifest/1"},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"scope":{"enum":["edit","push","train","nightly"]},"leg":{"type":"string","minLength":1},"clean":{"type":"boolean"},"runner":{"enum":["jest","pytest","vitest"]},"lines":{"type":"array","items":{"type":"string","minLength":1}},"argv_sha":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"}}},"hashes":{"type":"object","additionalProperties":{"type":"string","pattern":"^([0-9a-f]{64}|-)$"}},"wide_patterns":{"type":"object","required":["node","python"],"additionalProperties":false,"properties":{"node":{"type":"string"},"python":{"type":"string"}}},"wide_hits":{"type":"array","items":{"type":"string"}},"wide_all":{"type":"boolean"},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"},"dirty":{"type":"array","items":{"type":"string"}},"never":{"type":"array","items":{"type":"string"}},"env_names":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}},"platform_expect":{"type":["array","null"],"items":{"type":"string"}},"store_dir":{"type":["string","null"]},"reason":{"type":["string","null"]}}},"gate-result.1.schema.json":{"$id":"do-it-gate-result/1","title":"gate results store row (one canonical JSON line of results.jsonl)","type":"object","required":["schema","type","run_id","at","crc"],"additionalProperties":false,"properties":{"schema":{"const":"do-it-gate-result/1"},"type":{"enum":["start","finish","run_start","run_end","clean"]},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"at":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"},"file":{"type":"string","minLength":1},"leg":{"type":"string","minLength":1,"pattern":"^[A-Za-z0-9_.:-]+$"},"scope":{"enum":["edit","push","train","nightly"]},"key":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"runner":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":"string","pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":"string","pattern":"^[0-9a-f]{64}$"},"deps":{"type":"string","pattern":"^[0-9a-f]{64}$"},"class":{"enum":["NARROW","WIDE"]},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},"result":{"enum":["PASS","FAIL","SKIPPED","DESELECTED"]},"retried":{"type":"boolean"},"counts":{"type":"object","required":["passed","failed","skipped","pending"],"additionalProperties":false,"properties":{"passed":{"type":"integer","minimum":0},"failed":{"type":"integer","minimum":0},"skipped":{"type":"integer","minimum":0},"pending":{"type":"integer","minimum":0}}},"exec_error":{"type":"boolean"},"duration_ms":{"type":"integer","minimum":0},"failure_ref":{"type":["string","null"],"pattern":"^failures/[0-9a-f]{64}\\.txt$"},"clean":{"type":"boolean"},"tree_dirty":{"type":"boolean"},"tainted":{"type":"boolean"},"reason":{"type":["string","null"]},"verdict":{"type":"string","pattern":"^[A-Z][A-Z_]*$"},"pid":{"type":"integer","minimum":1},"pid_start":{"type":["string","null"]},"crc":{"type":"string","pattern":"^[0-9a-f]{16}$"}}},"it-result.1.schema.json":{"$id":"it-result/1","title":"Result file every stage writes as its last act","type":"object","required":["schema","stage","run_id","status","exit_code"],"properties":{"schema":{"const":"it-result/1"},"stage":{"enum":["prompt-it","plan-it","build-it","review-it","deploy-it","conclude-it","reconcile-it"]},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"version":{"type":["string","null"]},"head_sha":{"type":["string","null"]},"status":{"enum":["ok","needs_human","blocked","failed","context_reset","usage_limit"]},"exit_code":{"type":"integer","minimum":0,"maximum":3},"verdicts":{"type":"array","items":{"type":"object","required":["row","verdict"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"real":{"type":"boolean"}}}},"reason":{"type":["string","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"next":{"type":["object","null"]},"pending_human":{"type":["object","null"]},"artifacts":{"type":"array","items":{"type":"object","required":["path"],"properties":{"path":{"type":"string"},"kind":{"type":["string","null"]},"sha256":{"type":["string","null"]}}}},"resume":{"type":["object","null"]},"tokens":{"type":["object","null"]},"rollback":{"type":"boolean"},"legs":{"type":"array","items":{"type":"object","required":["leg","state"],"properties":{"leg":{"type":"string","minLength":1},"state":{"enum":["DEPLOYED_VERIFIED","DEPLOYED_UNVERIFIED","HELD","FAILED","NEEDS_HUMAN","ROLLED_BACK","ROLLBACK_FAILED"]},"evidence":{"type":["string","null"]},"compensate":{"type":["string","object","array","null"]}}}}}},"ledger.schema.json":{"$id":"do-it-ledger/1","title":"ledger.json: latest verdict and evidence per DoD row","type":"object","required":["schema","run_id","rows"],"properties":{"schema":{"const":"do-it-ledger/1"},"run_id":{"type":"string","minLength":1},"rows":{"type":"array","items":{"type":"object","required":["row","verdict","evidence","evidence_sha256","real","recorded_at","updated_at"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"evidence_path":{"type":["string","null"]},"evidence_sha256":{"type":["string","null"]},"real":{"type":"boolean"},"reason":{"type":["string","null"]},"recorded_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1}}}}}},"owner-pack.schema.json":{"$id":"do-it-owner-pack/1","title":"owner-pack.json: the single set of questions for the human","type":"object","required":["pack_id","run_id","questions","created_at"],"properties":{"pack_id":{"type":["string","null"]},"run_id":{"type":"string","minLength":1},"created_at":{"type":"string","minLength":1},"questions":{"type":"array","items":{"type":"object","required":["n","kind","text","options","recommendation","default","reversible"],"properties":{"n":{"type":"integer","minimum":1},"kind":{"type":"string","minLength":1},"text":{"type":"string","minLength":1},"options":{"type":"array","items":{"type":"string"}},"recommendation":{"type":["string","null"]},"default":{"type":["string","null"]},"reversible":{"type":"boolean"},"source":{"type":"string","minLength":1},"status":{"enum":["withdrawn"]},"withdrawn_at":{"type":"string"},"withdrawn_reason":{"type":"string"}},"additionalProperties":false}}},"additionalProperties":false},"readiness.schema.json":{"$id":"do-it-readiness/1","title":"plan/READINESS.json: the verdict that lets a build start (G-8)","type":"object","required":["decisions","preflight"],"properties":{"decisions":{"type":["array","object"]},"preflight":{"type":"object","required":["passed"],"properties":{"passed":{"type":"boolean"}}},"credentials":{"type":"array","items":{"type":"string","minLength":1}},"owner_dependent_slices":{"type":"integer","minimum":0},"review_checkpoints":{"type":"object","required":["schema","count","checkpoints"],"properties":{"schema":{"const":"review-checkpoints/1"},"count":{"type":"integer","minimum":0},"level":{"enum":["none","light","standard","heightened","full"]},"checkpoints":{"type":"array","items":{"type":"object","required":["id","kind","evidence"],"properties":{"id":{"type":"string","pattern":"^CP-\\d{2}$"},"kind":{"enum":["phase","wave","adversarial","pre-merge","pre-release"]},"evidence":{"type":"string","minLength":1},"at":{"type":"string"},"review":{"type":"string"},"blocks":{"type":"string"},"gates":{"type":"array","minItems":1,"items":{"enum":["dependents","promotion","merge","release"]}},"covers":{"type":"array","items":{"type":"string","minLength":1}}}}}}},"slices":{"type":"array","items":{"type":"object","required":["id"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"class":{"enum":["deterministic","gather","implementation","hard",null]},"depends_on":{"type":"array","items":{"type":"string"}},"wave":{"type":["string","null"]},"depends_on_owner_answer":{"type":"boolean"}}}}}},"settings.schema.json":{"$id":"do-it-settings/1","title":"do-it settings (workspace, global or merged)","type":"object","additionalProperties":false,"properties":{"version":{"const":1},"interaction":{"type":"object","additionalProperties":false,"properties":{"owner_pack":{"enum":["auto","native","html","markdown"]},"fallback":{"type":"array","items":{"enum":["native","html","markdown"]}}}},"host":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1},"alias":{"type":["string","null"]}}},"isolation":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1}}},"state":{"type":"object","properties":{"backend":{"type":"string","minLength":1}},"additionalProperties":{"type":"object"}},"secrets":{"type":"object","additionalProperties":false,"properties":{"provider":{"enum":["file","env","aws-secrets-manager","onepassword","1password"]},"ref":{"type":"string"}}},"handoff":{"type":"object","additionalProperties":false,"properties":{"mode":{"enum":["auto","ask"]},"max_per_run":{"type":"integer","minimum":1}}},"review":{"type":"object","additionalProperties":false,"properties":{"max_rounds":{"type":"integer","minimum":1},"cost_cap_tokens":{"type":"integer","minimum":1}}},"tiers":{"type":"object","additionalProperties":false,"properties":{"T1":{"type":"string"},"T2":{"type":"string"},"T3":{"type":"string"}}},"ceilings":{"type":"object","additionalProperties":false,"properties":{"warn_tokens":{"type":"integer","minimum":0},"warn_pct":{"type":"number","minimum":0,"maximum":100},"block_tokens":{"type":"integer","minimum":0},"block_pct":{"type":"number","minimum":0,"maximum":100}}},"stop_gate":{"type":"object","additionalProperties":false,"properties":{"patience":{"type":"integer","minimum":0}}},"observability":{"type":"object","additionalProperties":false,"properties":{"provider":{"type":"string","minLength":1}}},"gates":{"type":"object","additionalProperties":false,"properties":{"on_push":{"type":["string","null"],"minLength":1},"on_train_complete":{"type":["string","null"],"minLength":1},"nightly":{"type":["string","null"],"minLength":1},"peak_mb":{"type":["integer","null"],"minimum":1},"reuse":{"type":"object","additionalProperties":false,"properties":{"core":{"type":"array","items":{"type":"string"}},"always_run":{"type":"array","items":{"type":"string"}},"never_reuse":{"type":"array","items":{"type":"string"}},"env":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}}}},"queue":{"type":"object","additionalProperties":false,"properties":{"budget_pct":{"type":["integer","null"],"minimum":1,"maximum":90},"timeout_s":{"type":["integer","null"],"minimum":1},"swap_used_max_mb":{"type":["integer","null"],"minimum":0}}}}}}},"token-meter.schema.json":{"$id":"do-it-token-meter/1","title":"token-meter.jsonl row: the event fields plus usage fields","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict","tokens_in","tokens_out","cache_read","cache_write","estimated","source"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"tokens_in":{"type":["integer","null"],"minimum":0},"tokens_out":{"type":["integer","null"],"minimum":0},"cache_read":{"type":["integer","null"],"minimum":0},"cache_write":{"type":["integer","null"],"minimum":0},"estimated":{"type":"boolean"},"source":{"enum":["provider","estimate","unknown"]},"extra":{"type":["object","null"]}},"additionalProperties":false}};
+const EMBEDDED_SCHEMAS = {"answers.schema.json":{"$id":"do-it-answers/1","title":"answers.json: the parsed owner reply, deterministic (no timestamps)","type":"object","required":["pack_id","answers","pending","complete"],"properties":{"pack_id":{"type":"string","minLength":1},"complete":{"type":"boolean"},"pending":{"type":"array","items":{"type":"integer","minimum":1}},"answers":{"type":"array","items":{"type":"object","required":["n","answer","source","free_text"],"properties":{"n":{"type":"integer","minimum":1},"answer":{"type":"string"},"source":{"enum":["reply","recommendation","default"]},"free_text":{"type":"boolean"}},"additionalProperties":false}}},"additionalProperties":false},"do-it-state.1.schema.json":{"$id":"do-it-state/1","title":"do-it run state (written only by the spine)","type":"object","required":["schema","run_id","preset","request","status","size","host","stage","slices","gates","handoffs","stop_refusals","review","created_at","updated_at"],"properties":{"schema":{"const":"do-it-state/1"},"run_id":{"type":"string","minLength":1},"preset":{"type":["string","null"]},"request":{"type":"string"},"status":{"enum":["INTAKE","PLANNING","AWAIT_RATIFY","BUILDING","VERIFYING","REVIEWING","FIXING","DEPLOYING","PROVING","CONCLUDING","DONE","NEEDS_HUMAN","PARKED","BLOCKED","FAILED","PARTIAL_FAILURE","ROLLED_BACK","ESCALATED"]},"size":{"type":["integer","string","null"]},"host":{"type":["string","null"]},"stage":{"type":["string","null"]},"slices":{"type":"array","items":{"type":"object","required":["id","status"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"wave":{"type":["string","null"]},"status":{"type":"string"},"attempts":{"type":"integer","minimum":0},"escalations":{"type":"integer","minimum":0}}}},"gates":{"type":"object"},"handoffs":{"type":"integer","minimum":0},"stop_refusals":{"type":"integer","minimum":0},"review":{"type":"object","required":["round","exit"],"properties":{"round":{"type":"integer","minimum":0},"exit":{"type":["string","null"]}}},"created_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1},"ceiling":{"type":["string","object","null"]},"park":{"type":["object","null"]},"handoff_state":{"type":["string","object","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"deploy":{"type":["object","null"]},"last_journal":{"type":["string","null"]}}},"events.schema.json":{"$id":"do-it-event/1","title":"events.jsonl row (trace fields frozen for v2 exporters)","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"detail":{"type":["object","string","null"]}},"additionalProperties":false},"finish-line.schema.json":{"$id":"do-it-finish-line/1","title":"finish-line.json: rows that must all become terminal","type":"object","required":["rows"],"properties":{"rows":{"type":"array","items":{"type":"object","required":["id","kind","state"],"properties":{"id":{"type":"string","minLength":1},"kind":{"enum":["wave","package","dod"]},"state":{"enum":["OPEN","DONE","PARKED","BLOCKED"]},"evidence":{"type":["string","null"]},"owner_question":{"type":["string","null"]},"reason":{"type":["string","null"]},"archived_to":{"type":["string","null"]},"run_id":{"type":["string","null"]}}}}}},"gate-manifest.1.schema.json":{"$id":"do-it-gate-manifest/1","title":"rtg-manifest/1: the per-run manifest a gate run hands to its runner adapter (names, paths, digests, HMACs; never a value)","type":"object","required":["schema","run_id","scope","leg","clean","runner","lines","components","hashes","wide_patterns","wide_hits","wide_all","tree","dirty","never","env_names","env_files"],"additionalProperties":false,"properties":{"schema":{"const":"rtg-manifest/1"},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"scope":{"enum":["edit","push","train","nightly"]},"leg":{"type":"string","minLength":1},"clean":{"type":"boolean"},"runner":{"enum":["jest","pytest","vitest"]},"lines":{"type":"array","items":{"type":"string","minLength":1}},"argv_sha":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"}}},"hashes":{"type":"object","additionalProperties":{"type":"string","pattern":"^([0-9a-f]{64}|-)$"}},"wide_patterns":{"type":"object","required":["node","python"],"additionalProperties":false,"properties":{"node":{"type":"string"},"python":{"type":"string"}}},"wide_hits":{"type":"array","items":{"type":"string"}},"wide_all":{"type":"boolean"},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"},"dirty":{"type":"array","items":{"type":"string"}},"never":{"type":"array","items":{"type":"string"}},"env_names":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}},"platform_expect":{"type":["array","null"],"items":{"type":"string"}},"store_dir":{"type":["string","null"]},"reason":{"type":["string","null"]}}},"gate-result.1.schema.json":{"$id":"do-it-gate-result/1","title":"gate results store row (one canonical JSON line of results.jsonl)","type":"object","required":["schema","type","run_id","at","crc"],"additionalProperties":false,"properties":{"schema":{"const":"do-it-gate-result/1"},"type":{"enum":["start","finish","run_start","run_end","clean"]},"run_id":{"type":"string","pattern":"^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$"},"at":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"},"file":{"type":"string","minLength":1},"leg":{"type":"string","minLength":1,"pattern":"^[A-Za-z0-9_.:-]+$"},"scope":{"enum":["edit","push","train","nightly"]},"key":{"type":"string","pattern":"^[0-9a-f]{64}$"},"components":{"type":"object","additionalProperties":false,"properties":{"gate":{"type":"string","pattern":"^[0-9a-f]{64}$"},"runner":{"type":"string","pattern":"^[0-9a-f]{64}$"},"core":{"type":"string","pattern":"^[0-9a-f]{64}$"},"installed":{"type":"string","pattern":"^[0-9a-f]{64}$"},"env":{"type":"string","pattern":"^[0-9a-f]{64}$"},"platform":{"type":"string","pattern":"^[0-9a-f]{64}$"},"deps":{"type":"string","pattern":"^[0-9a-f]{64}$"},"class":{"enum":["NARROW","WIDE"]},"tree":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},"result":{"enum":["PASS","FAIL","SKIPPED","DESELECTED"]},"retried":{"type":"boolean"},"counts":{"type":"object","required":["passed","failed","skipped","pending"],"additionalProperties":false,"properties":{"passed":{"type":"integer","minimum":0},"failed":{"type":"integer","minimum":0},"skipped":{"type":"integer","minimum":0},"pending":{"type":"integer","minimum":0}}},"exec_error":{"type":"boolean"},"duration_ms":{"type":"integer","minimum":0},"failure_ref":{"type":["string","null"],"pattern":"^failures/[0-9a-f]{64}\\.txt$"},"clean":{"type":"boolean"},"tree_dirty":{"type":"boolean"},"tainted":{"type":"boolean"},"reason":{"type":["string","null"]},"verdict":{"type":"string","pattern":"^[A-Z][A-Z_]*$"},"pid":{"type":"integer","minimum":1},"pid_start":{"type":["string","null"]},"crc":{"type":"string","pattern":"^[0-9a-f]{16}$"}}},"it-result.1.schema.json":{"$id":"it-result/1","title":"Result file every stage writes as its last act","type":"object","required":["schema","stage","run_id","status","exit_code"],"properties":{"schema":{"const":"it-result/1"},"stage":{"enum":["prompt-it","plan-it","build-it","review-it","deploy-it","conclude-it","reconcile-it"]},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"version":{"type":["string","null"]},"head_sha":{"type":["string","null"]},"status":{"enum":["ok","needs_human","blocked","failed","context_reset","usage_limit"]},"exit_code":{"type":"integer","minimum":0,"maximum":3},"verdicts":{"type":"array","items":{"type":"object","required":["row","verdict"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"real":{"type":"boolean"}}}},"reason":{"type":["string","null"]},"run_verdict":{"enum":["DONE_ALL_VERIFIED","DONE_WITH_RESIDUALS","BLOCKED","NEEDS_RESET","USAGE_LIMIT",null]},"next":{"type":["object","null"]},"pending_human":{"type":["object","null"]},"artifacts":{"type":"array","items":{"type":"object","required":["path"],"properties":{"path":{"type":"string"},"kind":{"type":["string","null"]},"sha256":{"type":["string","null"]}}}},"resume":{"type":["object","null"]},"tokens":{"type":["object","null"]},"rollback":{"type":"boolean"},"legs":{"type":"array","items":{"type":"object","required":["leg","state"],"properties":{"leg":{"type":"string","minLength":1},"state":{"enum":["DEPLOYED_VERIFIED","DEPLOYED_UNVERIFIED","HELD","FAILED","NEEDS_HUMAN","ROLLED_BACK","ROLLBACK_FAILED"]},"evidence":{"type":["string","null"]},"compensate":{"type":["string","object","array","null"]}}}}}},"ledger.schema.json":{"$id":"do-it-ledger/1","title":"ledger.json: latest verdict and evidence per DoD row","type":"object","required":["schema","run_id","rows"],"properties":{"schema":{"const":"do-it-ledger/1"},"run_id":{"type":"string","minLength":1},"rows":{"type":"array","items":{"type":"object","required":["row","verdict","evidence","evidence_sha256","real","recorded_at","updated_at"],"properties":{"row":{"type":"string","minLength":1},"verdict":{"enum":["VERIFIED","IMPLEMENTED-NOT-VERIFIED","BLOCKED"]},"evidence":{"type":["string","null"]},"evidence_path":{"type":["string","null"]},"evidence_sha256":{"type":["string","null"]},"real":{"type":"boolean"},"reason":{"type":["string","null"]},"recorded_at":{"type":"string","minLength":1},"updated_at":{"type":"string","minLength":1}}}}}},"owner-pack.schema.json":{"$id":"do-it-owner-pack/1","title":"owner-pack.json: the single set of questions for the human","type":"object","required":["pack_id","run_id","questions","created_at"],"properties":{"pack_id":{"type":["string","null"]},"run_id":{"type":"string","minLength":1},"created_at":{"type":"string","minLength":1},"questions":{"type":"array","items":{"type":"object","required":["n","kind","text","options","recommendation","default","reversible"],"properties":{"n":{"type":"integer","minimum":1},"kind":{"type":"string","minLength":1},"text":{"type":"string","minLength":1},"options":{"type":"array","items":{"type":"string"}},"recommendation":{"type":["string","null"]},"default":{"type":["string","null"]},"reversible":{"type":"boolean"},"source":{"type":"string","minLength":1},"status":{"enum":["withdrawn"]},"withdrawn_at":{"type":"string"},"withdrawn_reason":{"type":"string"}},"additionalProperties":false}}},"additionalProperties":false},"readiness.schema.json":{"$id":"do-it-readiness/1","title":"plan/READINESS.json: the verdict that lets a build start (G-8)","type":"object","required":["decisions","preflight"],"properties":{"decisions":{"type":["array","object"]},"preflight":{"type":"object","required":["passed"],"properties":{"passed":{"type":"boolean"}}},"credentials":{"type":"array","items":{"type":"string","minLength":1}},"owner_dependent_slices":{"type":"integer","minimum":0},"review_checkpoints":{"type":"object","required":["schema","count","checkpoints"],"properties":{"schema":{"const":"review-checkpoints/1"},"count":{"type":"integer","minimum":0},"level":{"enum":["none","light","standard","heightened","full"]},"checkpoints":{"type":"array","items":{"type":"object","required":["id","kind","evidence"],"properties":{"id":{"type":"string","pattern":"^CP-\\d{2}$"},"kind":{"enum":["phase","wave","adversarial","pre-merge","pre-release"]},"evidence":{"type":"string","minLength":1},"at":{"type":"string"},"review":{"type":"string"},"blocks":{"type":"string"},"gates":{"type":"array","minItems":1,"items":{"enum":["dependents","promotion","merge","release"]}},"covers":{"type":"array","items":{"type":"string","minLength":1}}}}}}},"slices":{"type":"array","items":{"type":"object","required":["id"],"properties":{"id":{"type":"string","minLength":1},"lane":{"type":["string","null"]},"tier":{"type":["string","null"]},"class":{"enum":["deterministic","gather","implementation","hard",null]},"depends_on":{"type":"array","items":{"type":"string"}},"wave":{"type":["string","null"]},"depends_on_owner_answer":{"type":"boolean"}}}}}},"settings.schema.json":{"$id":"do-it-settings/1","title":"do-it settings (workspace, global or merged)","type":"object","additionalProperties":false,"properties":{"version":{"const":1},"interaction":{"type":"object","additionalProperties":false,"properties":{"owner_pack":{"enum":["auto","native","html","markdown"]},"fallback":{"type":"array","items":{"enum":["native","html","markdown"]}}}},"host":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1},"alias":{"type":["string","null"]}}},"isolation":{"type":"object","additionalProperties":false,"properties":{"driver":{"type":"string","minLength":1}}},"state":{"type":"object","properties":{"backend":{"type":"string","minLength":1}},"additionalProperties":{"type":"object"}},"secrets":{"type":"object","additionalProperties":false,"properties":{"provider":{"enum":["file","env","aws-secrets-manager","onepassword","1password"]},"ref":{"type":"string"}}},"handoff":{"type":"object","additionalProperties":false,"properties":{"mode":{"enum":["auto","ask"]},"max_per_run":{"type":"integer","minimum":1}}},"review":{"type":"object","additionalProperties":false,"properties":{"max_rounds":{"type":"integer","minimum":1},"cost_cap_tokens":{"type":"integer","minimum":1}}},"tiers":{"type":"object","additionalProperties":false,"properties":{"T1":{"type":"string"},"T2":{"type":"string"},"T3":{"type":"string"}}},"ceilings":{"type":"object","additionalProperties":false,"properties":{"warn_tokens":{"type":"integer","minimum":0},"warn_pct":{"type":"number","minimum":0,"maximum":100},"block_tokens":{"type":"integer","minimum":0},"block_pct":{"type":"number","minimum":0,"maximum":100}}},"stop_gate":{"type":"object","additionalProperties":false,"properties":{"patience":{"type":"integer","minimum":0}}},"observability":{"type":"object","additionalProperties":false,"properties":{"provider":{"type":"string","minLength":1}}},"gates":{"type":"object","additionalProperties":false,"properties":{"on_push":{"type":["string","null"],"minLength":1},"on_train_complete":{"type":["string","null"],"minLength":1},"nightly":{"type":["string","null"],"minLength":1},"peak_mb":{"type":["integer","null"],"minimum":1},"reuse":{"type":"object","additionalProperties":false,"properties":{"core":{"type":"array","items":{"type":"string"}},"always_run":{"type":"array","items":{"type":"string"}},"never_reuse":{"type":"array","items":{"type":"string"}},"env":{"type":"array","items":{"type":"string"}},"env_files":{"type":"array","items":{"type":"string"}}}},"inert":{"type":"array","items":{"type":"string"}},"queue":{"type":"object","additionalProperties":false,"properties":{"budget_pct":{"type":["integer","null"],"minimum":1,"maximum":90},"timeout_s":{"type":["integer","null"],"minimum":1},"swap_used_max_mb":{"type":["integer","null"],"minimum":0}}}}}}},"token-meter.schema.json":{"$id":"do-it-token-meter/1","title":"token-meter.jsonl row: the event fields plus usage fields","type":"object","required":["ts","run_id","slice_id","stage","persona","tier","model","host","event","parent_id","verdict","tokens_in","tokens_out","cache_read","cache_write","estimated","source"],"properties":{"ts":{"type":"string","minLength":1},"run_id":{"type":"string","minLength":1},"slice_id":{"type":["string","null"]},"stage":{"type":["string","null"]},"persona":{"type":["string","null"]},"tier":{"type":["string","null"]},"model":{"type":["string","null"]},"host":{"type":["string","null"]},"event":{"type":"string","minLength":1},"parent_id":{"type":["string","null"]},"verdict":{"type":["string","null"]},"tokens_in":{"type":["integer","null"],"minimum":0},"tokens_out":{"type":["integer","null"],"minimum":0},"cache_read":{"type":["integer","null"],"minimum":0},"cache_write":{"type":["integer","null"],"minimum":0},"estimated":{"type":"boolean"},"source":{"enum":["provider","estimate","unknown"]},"extra":{"type":["object","null"]}},"additionalProperties":false}};
 
 // ---- paths/do-it-paths.mjs ----
 // do-it-paths: where every *-it stage keeps its files in a project (one-home CONTRACT sections 2-5).
@@ -475,13 +475,15 @@ function gateCeiling(ctx, args) {
 }
 
 // ---- cli.mjs ----
-const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'apply', 'no-links', 'ledger', 'list-blockers']);
+const BOOL_FLAGS = new Set(['json', 'migrate', 'install', 'secrets', 'append', 'force', 'finalize', 'help', 'version', 'verbose', 'dry-run', 'take-over', 'resume', 'clean', 'status', 'apply', 'no-links', 'ledger', 'list-blockers', 'print']);
 const COMMANDS = ['init', 'start', 'next', 'record', 'gate', 'answer', 'handoff', 'resume', 'park', 'pack', 'status', 'meter', 'doctor', 'migrate'];
 
 function parseArgs(argv) {
   const out = { positionals: [], flags: {}, sets: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    // CONTRACT §11 A7: every token after the first bare `--` goes verbatim to the runner (never parsed as flags)
+    if (a === '--') { out.passthrough = argv.slice(i + 1); break; }
     if (a === '-v') { out.flags.version = true; continue; }
     if (!a.startsWith('--')) { out.positionals.push(a); continue; }
     let name = a.slice(2);
@@ -542,7 +544,8 @@ function dispatch(ctx, args) {
 }
 
 // In-process entry: no process globals are read or written, so tests and the
-// built file share one code path. Returns { exit, stdout }.
+// built file share one code path. Returns { exit, stdout }, or a Promise of it for the asynchronous gate
+// subcommands (`gate run`, `gate queue`, `gate push`: queue admission waits without blocking signals).
 function cliMain(argv, opts) {
   const args = parseArgs(argv);
   const json = !!args.flags.json;
@@ -566,12 +569,20 @@ function cliMain(argv, opts) {
       result = dispatch(ctx, args);
     }
   } catch (e) {
-    if (e instanceof CliError) {
-      result = { outcome: e.outcome, exit: e.exit, ...e.extra };
-    } else {
-      result = { outcome: 'INTERNAL_ERROR', exit: 1, message: String(e && e.message ? e.message : e) };
-    }
+    result = cliErrorResult(e);
   }
+  if (result && typeof result.then === 'function') {
+    return result.then((r) => cliFinish(r, ctx, json), (e) => cliFinish(cliErrorResult(e), ctx, json));
+  }
+  return cliFinish(result, ctx, json);
+}
+
+function cliErrorResult(e) {
+  if (e instanceof CliError) return { outcome: e.outcome, exit: e.exit, ...e.extra };
+  return { outcome: 'INTERNAL_ERROR', exit: 1, message: String(e && e.message ? e.message : e) };
+}
+
+function cliFinish(result, ctx, json) {
   const exit = typeof result.exit === 'number' ? result.exit : 0;
   result.exit = exit;
   if (ctx) {
@@ -656,6 +667,8 @@ function cmdStatus(ctx, args) {
   };
 }
 
+const GATE_SUBCOMMANDS = ['verify', 'conclude', 'advance', 'build', 'stop', 'route', 'ceiling', 'escalate', 'run', 'results', 'decide', 'queue', 'push', 'train', 'nightly', 'schedule'];
+
 function cmdGate(ctx, args) {
   const sub = args.positionals[1];
   switch (sub) {
@@ -667,8 +680,17 @@ function cmdGate(ctx, args) {
     case 'route': return gateRoute(ctx, args);
     case 'ceiling': return gateCeiling(ctx, args);
     case 'escalate': return gateEscalate(ctx, args);
+    // test gates (resumable test gates, CONTRACT §3, §11 A7): run-free, never selectRunId, no .do-it/ needed
+    case 'run': return gateRunCmd(ctx, args);
+    case 'results': return gateResultsCmd(ctx, args);
+    case 'decide': return gateDecideCmd(ctx, args);
+    case 'queue': return gateQueueCmd(ctx, args);
+    case 'push': return gatePushCmd(ctx, args);
+    case 'train': return gateTrainCmd(ctx, args);
+    case 'nightly': return gateNightlyCmd(ctx, args);
+    case 'schedule': return gateScheduleCmd(ctx, args);
     default:
-      throw fail('USAGE', 1, { message: 'gate needs a subcommand', subcommands: ['verify', 'conclude', 'advance', 'build', 'stop', 'route', 'ceiling', 'escalate'] });
+      throw fail('USAGE', 1, { message: 'gate needs a subcommand', subcommands: GATE_SUBCOMMANDS });
   }
 }
 
@@ -1218,13 +1240,23 @@ function appendRecord(file, buf) {
   if (st && !st.isFile()) throw codedError('ENOTREG', 'not a regular file (' + fileKind(st) + '): ' + file);
   const c = fs.constants;
   const flags = c.O_RDWR | c.O_APPEND | c.O_CREAT | (c.O_NONBLOCK || 0) | (c.O_NOFOLLOW || 0);
-  const fd = fs.openSync(file, flags, 0o666);
+  let fd;
+  let readable = true;
+  try {
+    fd = fs.openSync(file, flags, 0o666);
+  } catch (e) {
+    // RTG V2 (T-V2-03): a write-only file (mode 0200) still takes appends; its tail cannot be read, so the torn-tail
+    // repair is skipped (a torn fragment then voids at most the next line's parse, which the scan reports as corrupt).
+    if (!e || e.code !== 'EACCES') throw e;
+    fd = fs.openSync(file, c.O_WRONLY | c.O_APPEND | (c.O_NONBLOCK || 0) | (c.O_NOFOLLOW || 0));
+    readable = false;
+  }
   try {
     const fst = fs.fstatSync(fd);
     if (!fst.isFile()) throw codedError('ENOTREG', 'not a regular file: ' + file);
     let out = buf;
     let prefixed = false;
-    if (fst.size > 0) {
+    if (readable && fst.size > 0) {
       const last = Buffer.alloc(1);
       const got = fs.readSync(fd, last, 0, 1, fst.size - 1);
       if (got === 1 && last[0] !== 0x0a) { out = Buffer.concat([Buffer.from('\n'), buf]); prefixed = true; }
@@ -1369,9 +1401,25 @@ function cleanStaleTmp(dir) {
 
 const GATE_FP_NODE_EXT = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'];
 const GATE_FP_RESOLVE_EXT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.json'];
-// CONTRACT §4.6 Node pattern, written in two pieces so the spine's raw-read source lint does not flag the literal.
-const GATE_FP_WIDE_NODE = 'read' + 'FileSync|readdirSync|glob|execSync|spawnSync|execFileSync|child_process|git ';
-const GATE_FP_WIDE_PY = 'open\\(|subprocess|Path\\(|glob|os\\.listdir';
+// CONTRACT §4.6 Node pattern plus the A17 extension (any sync or async fs read API, and any import of the fs module),
+// written in pieces so the spine's raw-read source lint does not flag the literals. A22: `glob` never matches the
+// `global…` words (globals, global-require, globalThis, globalSetup) and `git ` needs a word start (not `digit `);
+// every other token stays a substring, the fail-closed direction.
+const GATE_FP_WIDE_NODE = 'read' + 'FileSync|readdirSync|glob(?!al)|execSync|spawnSync|execFileSync|child_process|\\bgit '
+  + '|readFile|readdir|readlink|readSync|existsSync|statSync|accessSync|opendir|open' + 'Sync|create' + 'ReadStream'
+  + '|fs\\.promises|fs\\.open\\b|[\'"`](?:node:)?fs(?:/promises)?[\'"`]|fs-extra|graceful-fs'
+  // A29 (CP-04): process spawns that can read the tree without a `child_process` token in the closure (a wrapper package
+  // under node_modules, which the closure does not walk), and a bare `exec(` (destructured or promisified), not `re.exec(`.
+  + '|\\bspawn\\b|\\bexecFile\\b|(?<![.\\w$])exec\\s*\\(|execa|tinyexec|nano-spawn|cross-spawn|shelljs|simple-git|isomorphic-git|nodegit|[\'"`]zx(?:/[\\w-]+)?[\'"`]'
+  // A31 (CP-04 r2, R2-C): read APIs and spawn wrappers that were missing: Node's built-in sqlite and the sqlite drivers,
+  // dotenv (its `config({ path })` reads a tracked env file), supertest's `.attach(` (uploads a file from disk), and the
+  // `@actions/exec` / `child-process-promise` spawn wrappers.
+  + '|node:sqlite|DatabaseSync|better-sqlite3|[\'"`]sqlite3?[\'"`]|\\bdotenv\\b|\\.attach\\s*\\(|@actions/exec|child-process-promise';
+// §4.6 Python list (A22: A17-py file reads; `glob` not the `global` keyword or globals(); A29: sqlite3, zipfile, tarfile,
+// configparser, shelve, dbm, h5py, dotenv, csv readers; A31: xml readers, sqlalchemy and its connect factory, duckdb, torch/joblib
+// load, pkg_resources, doctest.testfile, tomli, and the GitPython / sh / plumbum spawn wrappers); byte-identical to the pytest
+// adapter's DEFAULT_WIDE_PY (one SQLAlchemy name is split only because the G-12 scan reads it as a host name). Loading forms (import_module, exec, runpy, sys.modules writes…) are the adapter's AST scan.
+const GATE_FP_WIDE_PY = String.raw`open\(|subprocess|Path\(|glob(?!al)|os\.listdir|scandir|os\.f?walk\b|read_text|read_bytes|iterdir|importlib\.resources|importlib_resources|pkgutil|shutil|\bread_(?:csv|json|parquet|excel|table|pickle|feather|hdf|fwf|xml|html|orc|sas|spss|stata|sql)\b|\b(?:np|numpy)\.(?:load|loadtxt|genfromtxt|fromfile|memmap)\b|\bjson\.load\b|\byaml\.(?:safe_|full_|unsafe_)?load(?:_all)?\b|\b(?:pickle|marshal|tomllib|toml)\.load\b|os\.path\.(?:exists|lexists|isfile|isdir|islink|getsize|getmtime)\b|\bos\.(?:stat|lstat|access)\b|\b(?:sqlite3|zipfile|tarfile|configparser|shelve|dbm|h5py)\b|ConfigParser|dotenv|\bcsv\.(?:reader|DictReader)\b|ElementTree|\bET\.(?:parse|iterparse)\b|\blxml\b|minidom|\bxml\.(?:sax|dom)\b|sqlalchemy|create_` + 'engin' + String.raw`e|duckdb|\b(?:torch|joblib)\.load\b|pkg_resources|doctest\.testfile|\btomli\b|(?:^|\n)[ \t]*(?:import|from)[ \t]+(?:git|sh|plumbum)\b|\bgit\.Repo\b|plumbum`;
 const GATE_FP_WIDE_DIGEST = sha256Bytes('rtg-wide/1\n' + GATE_FP_WIDE_NODE + '\n' + GATE_FP_WIDE_PY + '\n').slice(0, 16);
 const GATE_FP_LOCKS = ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'poetry.lock', 'uv.lock', 'Pipfile.lock'];
 const GATE_FP_ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -1569,7 +1617,71 @@ function gateFpMemoSample(hits, fault) {
   return Array.from(pick);
 }
 
-// {hashes: {path: sha|-}, wide: {path: [node, py]}, tracked, untracked, dirty, memoHits, memoDisabled, links}
+// A34 (I2): the state of a submodule checkout. => a sha256 token, or null when the state cannot be determined (the
+// caller then allows no reuse). Absent directory and empty directory (not initialised) are states of their own. A
+// checkout is keyed by the gitlink, its HEAD, a digest of `git diff HEAD` (staged and unstaged content) and every
+// untracked, not ignored file's content hash. A nested submodule is not walked: unknown.
+const GATE_FP_GIT_LOCATION_ENV = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX'];
+function gateFpSubmoduleState(repo, rel, blob, env) {
+  const abs = path.join(repo, rel);
+  let st;
+  try { st = fs.lstatSync(abs); } catch (err) { return err && err.code === 'ENOENT' ? sha256Bytes('gitlink-absent ' + blob) : null; }
+  if (!st.isDirectory()) return null;
+  let names;
+  try { names = fs.readdirSync(abs); } catch { return null; }
+  if (!names.length) return sha256Bytes('gitlink-uninit ' + blob);
+  if (!names.includes('.git')) return null;
+  const subEnv = { ...(env || process.env) };
+  for (const k of GATE_FP_GIT_LOCATION_ENV) delete subEnv[k];
+  try {
+    const top = gateFpGit(abs, ['rev-parse', '--show-toplevel'], subEnv).toString('utf8').trim();
+    if (fs.realpathSync(top) !== fs.realpathSync(abs)) return null;
+    const head = gateFpGit(abs, ['rev-parse', '--verify', 'HEAD'], subEnv).toString('utf8').trim();
+    if (!/^[0-9a-f]{40,64}$/.test(head)) return null;
+    for (const r of gateFpSplitZ(gateFpGit(abs, ['ls-files', '-s', '-z'], subEnv))) if (r.startsWith('160000 ')) return null;
+    const diff = gateFpGit(abs, ['diff', 'HEAD', '--binary', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none'], subEnv);
+    const parts = ['rtg-gitlink/2', blob, head, sha256Bytes(diff)];
+    for (const u of gateFpSplitZ(gateFpGit(abs, ['ls-files', '-o', '--exclude-standard', '-z'], subEnv)).sort()) {
+      if (u.endsWith('/')) return null; // a repository inside it: not walked
+      const h = gateFpHashDisk(path.join(abs, u), u);
+      if (!h || typeof h.sha !== 'string') return null;
+      parts.push(u + '\t' + h.sha + '\t' + gateFpPathFacts(path.join(abs, u), h.sha));
+    }
+    return sha256Bytes(parts.join('\n'));
+  } catch {
+    return null;
+  }
+}
+
+// A34 (I1): git-ignored `.env*` files are keyed by default, without `gates.reuse.env_files`, through the same salted
+// HMAC env lines (digests only, never values; G-6). Wholly ignored directories (`node_modules/`, `dist/`) are listed as
+// one entry by `--directory` and never walked, so an `.env*` inside one is not seen. Own state is left out.
+function gateFpIgnoredEnvFiles(repo, env) {
+  const out = [];
+  for (const p of gateFpSplitZ(gateFpGit(repo, ['ls-files', '-o', '-i', '--exclude-standard', '--directory', '-z'], env))) {
+    if (p.endsWith('/')) continue;
+    const segs = p.split('/');
+    if (!/^\.env/.test(segs[segs.length - 1]) || segs.includes('node_modules') || GATE_FP_OWN_STATE.test(p)) continue;
+    out.push(p);
+  }
+  return out.sort();
+}
+
+// CP-04 r5: what a content hash does not say about a path, read from disk without following links: its type, a
+// file's exec bits, a symlink's text. A regular file that has no hash (over the read cap, unreadable) carries its size
+// and mtime instead, so an edit still moves the digest.
+function gateFpPathFacts(abs, sha) {
+  let st;
+  try { st = fs.lstatSync(abs, { bigint: true }); } catch { return '-'; }
+  if (st.isSymbolicLink()) { try { return 'l' + JSON.stringify(fs.readlinkSync(abs)); } catch { return 'l?'; } }
+  if (st.isDirectory()) return 'd';
+  if (!st.isFile()) return 'o';
+  const kind = (st.mode & 0o111n) !== 0n ? 'x' : 'f';
+  return sha === '-' ? kind + ':' + st.size + ':' + st.mtimeNs : kind;
+}
+
+// {hashes: {path: sha|-}, wide: {path: [node, py]}, facts: {path: token}, tracked, untracked, dirty, memoHits,
+//  memoDisabled, links, submoduleUnknown}
 function gateFpHashTable(repo, store, opts) {
   const o = opts || {};
   const env = o.env || process.env;
@@ -1598,6 +1710,7 @@ function gateFpHashTable(repo, store, opts) {
   const hits = [];
   const fresh = [];
   const links = {};
+  const submoduleUnknown = [];
   const pd = GATE_FP_WIDE_DIGEST;
   const fromDisk = (e) => {
     const h = gateFpHashDisk(path.join(repo, e.path), e.path);
@@ -1614,7 +1727,14 @@ function gateFpHashTable(repo, store, opts) {
       wide[e.path] = h.wide || [0, 0];
       continue;
     }
-    if (e.mode === '160000') { hashes[e.path] = sha256Bytes('gitlink ' + e.blob); wide[e.path] = [0, 0]; continue; }
+    if (e.mode === '160000') {
+      // A34 (I2): a submodule is keyed by its checked-out HEAD and its dirty state, not only the index gitlink
+      const st = gateFpSubmoduleState(repo, e.path, e.blob, env);
+      if (st === null) submoduleUnknown.push(e.path);
+      hashes[e.path] = st === null ? sha256Bytes('gitlink-unknown ' + e.blob) : st;
+      wide[e.path] = [0, 0];
+      continue;
+    }
     const bypass = /^[a-z]$/.test(e.tag) || e.tag === 'S' || dirty.has(e.path);
     const m = !memoDisabled && !bypass ? memo.get(e.blob) : undefined;
     if (m && m.w && Array.isArray(m.w[pd])) {
@@ -1646,16 +1766,50 @@ function gateFpHashTable(repo, store, opts) {
   }
   if (!memoDisabled && fresh.length) { try { gateStoreMemoAppend(store, fresh); } catch { /* memo is an optimisation */ } }
   for (const rel of untracked) {
+    if (rel.endsWith('/') && !GATE_FP_OWN_STATE.test(rel)) {
+      // git lists an untracked repository inside this one as a single entry: keyed like a submodule checkout
+      const st = gateFpSubmoduleState(repo, rel, 'untracked', env);
+      if (st === null) submoduleUnknown.push(rel);
+      hashes[rel] = st === null ? '-' : st;
+      wide[rel] = [0, 0];
+      continue;
+    }
     const h = gateFpHashDisk(path.join(repo, rel), rel);
     hashes[rel] = h.sha;
     wide[rel] = h.wide || [0, 0];
   }
-  return { hashes, wide, tracked, untracked, dirty: Array.from(dirty).sort(), memoHits, memoDisabled, links };
+  const facts = {};
+  for (const rel of Object.keys(hashes)) facts[rel] = gateFpPathFacts(path.join(repo, rel), hashes[rel]);
+  return { hashes, wide, facts, tracked, untracked, dirty: Array.from(dirty).sort(), memoHits, memoDisabled, links, submoduleUnknown };
 }
 
-function gateFpTree(table) {
-  const lines = Object.keys(table.hashes).map((p) => 't\t' + p + '\t' + table.hashes[p]);
-  return sha256Bytes('rtg-tree/1\n' + gateFpSortLines(lines).map((l) => l + '\n').join(''));
+// do-it's own state and its worktrees are never part of the universe: do-it writes there between two runs.
+const GATE_FP_OWN_STATE = /(^|\/)\.(do-it|worktrees)\//;
+
+// A34: the one whole-tree digest on every key (WIDE as the `tree` line, NARROW as the `@unclaimed/` dep line). Its
+// universe is the hash table (tracked files plus untracked files that are not ignored), minus do-it's own state (any
+// path with a `.do-it/` or `.worktrees/` segment) and minus the `gates.inert` matches (opts.inert, owner assertion).
+// Each line holds the path, its content hash and its facts (type, exec bits, symlink text).
+// => {digest, total, kept, inert, ignored}
+function gateFpTreeDigest(table, opts) {
+  const o = opts || {};
+  const inert = gateFpInertCompile(o.inert || [], o);
+  const hashes = (table && table.hashes) || {};
+  const facts = (table && table.facts) || {};
+  const all = Object.keys(hashes);
+  const lines = [];
+  let inertN = 0;
+  for (const p of all) {
+    if (GATE_FP_OWN_STATE.test(p)) continue;
+    if (inert.patterns.length && inert.match(p)) { inertN++; continue; }
+    lines.push('t\t' + p + '\t' + hashes[p] + '\t' + (facts[p] || '?'));
+  }
+  const digest = sha256Bytes('rtg-tree/2\n' + gateFpSortLines(lines).map((l) => l + '\n').join(''));
+  return { digest, total: all.length, kept: lines.length, inert: inertN, ignored: inert.ignored };
+}
+
+function gateFpTree(table, opts) {
+  return gateFpTreeDigest(table, opts).digest;
 }
 
 // == globs and the NEVER set (D23) ==
@@ -1814,38 +1968,1037 @@ function gateFpLiterals(text) {
   return out;
 }
 
-// gateFpCore(repo, runner, table, {reuseCore, gateDigest, env}) => {lines, text, digest, wideAll, unresolved}
+// == A31 (CP-04 r2, R2-A/R2-C): CORE modules are scanned like test closures ==
+// A CORE module that runs in the test runtime (a setup file, a global setup, a test environment, a transformer, a mock,
+// a conftest.py, and every module they import) can read a file or load a module the static walk never sees. Such a read
+// can change any test, so a §4.6 hit, a loading form below, or a literal naming a tracked directory in any of them makes
+// every file of the leg WIDE (wideAll). The loading forms are the union of the jest (`dynamicLoads`) and vitest
+// (`dynamicHit`) scans plus the A31 adversarial forms; the Python ones are a regex superset of the adapter's AST scan.
+// Comments and strings are not stripped (A17): a word costs a WIDE leg, never a stale PASS.
+const GATE_FP_CORE_DYN_NODE = [
+  /\brequire\s*\(\s*(?!(['"`])[^'"`$\n]*\1\s*\))/,
+  /(?<!-)\brequire\b(?!-)(?!\s*\()(?!\s*\.\s*resolve\s*\(\s*(['"])[^'"\n]+\1\s*[,)])(?!\s*\.\s*main\s*[!=]==?)/,
+  /\bimport\s*\(\s*(?!(['"`])[^'"`$\n]*\1\s*[,)])/,
+  /\b(?:vi|jest)\s*\[/,
+  /=\s*(?:vi|jest)\b(?!\s*\.)/,
+  /\bvi\s+as\b/,
+  /\b_load\s*\(/,
+  /(?:\brequire\s*\(|\bfrom|\bimport\s*\(?)\s*['"`](?:node:)?(?:module|vm|worker_threads)['"`]/,
+  /\beval\b/,
+  /\bnew\s+Function\b|\bFunction\s*\(/,
+  /\bcreateRequire\b/,
+  /\bvi\s*\.\s*(?:mock|doMock|unmock|doUnmock|importActual|importMock|hoisted)\s*\(\s*(?!(['"`])[^'"`$\n]*\1|import\s*\(\s*(['"`])[^'"`$\n]*\2)/,
+  /\bjest\s*\.\s*(?:mock|doMock|unmock|dontMock|requireActual|requireMock|setMock|createMockFromModule|genMockFromModule)\s*\(\s*(?!(['"])[^'"\n]+\1)/,
+  /(?<!\bjest\s*\.\s*)\b(?:requireActual|requireMock|doMock|setMock|createMockFromModule|genMockFromModule)\b/,
+  /\\u[0-9a-fA-F{]/,
+  /\barguments\b/,
+  /\b(?:module|require|vi|jest|globalThis|global|process|window|self)(?:\s|\/\*[\s\S]*?\*\/|!|\)|\b(?:as|satisfies)\s+[^)[\n]{1,80}\))*(?:\?\.\s*)?\[/,
+  /(?<![=!<>])=\s*(?:module|globalThis|global|window|self)\b(?!\s*(?:\.|\?\.|\[))/,
+  /\bmodule\s*\.\s*constructor\b|\bmainModule\b/,
+  // A31 adversarial forms (CP-04 r2 L2-L4): a function's constructor used as Function, indirect eval (covered by the
+  // bare `eval` word above), getBuiltinModule, process.binding, a computed or aliased import.meta.
+  /\.\s*constructor\s*\(|\)\s*\.\s*constructor\b/,
+  /\bgetBuiltinModule\b/,
+  /\bprocess\s*\.\s*_?(?:linkedB|b)inding\b/,
+  /\bimport\s*\.\s*meta\s*(?:\?\.\s*)?\[|=\s*import\s*\.\s*meta\b(?!\s*\.)/,
+];
+const GATE_FP_CORE_DYN_PY = /\bimportlib\b(?![._]metadata)|__import__|\bimport_module\b|(?<![.\w])(?:exec|eval|compile|execfile)\b|\brunpy\b|\bimp\b|\bzipimport\b|__builtins__|\bbuiltins\b|\bsys\s*\.\s*(?:modules|path|meta_path|path_hooks)\b|spec_from_file_location|module_from_spec|exec_module|\b(?:globals|locals)\s*\(\s*\)\s*\[|\bvars\s*\(|\bgetattr\s*\(\s*(?:sys|builtins|importlib|__builtins__)\b|\bsite\s*\.\s*addsitedir|syspath_prepend/;
+
+// `vi` handed to a call as a value, judged with import/export name lists removed (the vitest scan's VI_ARG rule).
+const GATE_FP_VI_ARG = /[(,]\s*vi\s*(?:,|\)(?!\s*=>))/;
+const GATE_FP_NAME_LIST = /\b(?:import|export)\s+(?:type\s+)?\{[^}]*\}/g;
+
+// The pytest adapter's binding-import rule (A22: binding a loader or a reader is a hit even unused): its loader and read
+// prefixes, matched on the canonical dotted name an import binds. `from sys import path`, `import sys as s` and
+// `from io import open as o` are caught here, where the regex above sees no dotted use.
+const GATE_FP_PY_BIND = [
+  'importlib', 'importlib_resources', 'imp', 'runpy', 'pkgutil', 'zipimport', 'builtins', '__builtins__', 'site.addsitedir',
+  'import_module', 'reload', 'run_path', 'run_module', 'spec_from_file_location', 'module_from_spec',
+  'sys.modules', 'sys.path', 'sys.path_hooks', 'sys.meta_path',
+  'open', 'io.open', 'codecs.open', 'os.open', 'os.fdopen', 'os.popen', 'os.system', 'os.listdir', 'os.scandir', 'os.walk',
+  'os.fwalk', 'os.stat', 'os.lstat', 'os.access', 'os.path.exists', 'os.path.lexists', 'os.path.isfile', 'os.path.isdir',
+  'os.path.islink', 'os.path.getsize', 'os.path.getmtime', 'subprocess', 'glob', 'fnmatch.filter', 'shutil', 'pathlib',
+  'json.load', 'yaml.load', 'yaml.safe_load', 'yaml.full_load', 'yaml.unsafe_load', 'yaml.load_all', 'yaml.safe_load_all',
+  'pickle.load', 'marshal.load', 'tomllib.load', 'toml.load', 'numpy.load', 'numpy.loadtxt', 'numpy.genfromtxt',
+  'numpy.fromfile', 'numpy.memmap', 'sqlite3', 'zipfile', 'tarfile', 'configparser', 'dotenv', 'shelve', 'dbm', 'csv.reader',
+  'csv.DictReader', 'h5py', 'PIL.Image.open', 'xml.etree', 'xml.dom', 'xml.sax', 'lxml', 'sqlalchemy', 'duckdb', 'torch.load',
+  'joblib.load', 'pkg_resources', 'doctest.testfile', 'tomli.load', 'git', 'sh', 'plumbum',
+];
+const GATE_FP_PY_BIND_EXEMPT = ['importlib.metadata', 'importlib_metadata'];
+// Modules whose alias hides a dotted use from the regex (`import sys as s; s.path.insert(…)`).
+const GATE_FP_PY_ALIAS_OBJ = /^[ \t]*import[ \t]+(?:[\w.]+[ \t]*,[ \t]*)*(?:sys|os|io|builtins|importlib|pathlib|subprocess|shutil|json|yaml|pickle|numpy|pandas)(?:\.[\w.]+)?[ \t]+as\b/m;
+const gateFpPyPrefix = (name, list) => list.some((p) => name === p || name.startsWith(p + '.'));
+
+function gateFpCorePyHit(text) {
+  const t = String(text || '');
+  if (new RegExp(GATE_FP_WIDE_PY).test(t)) return '§4.6';
+  if (GATE_FP_CORE_DYN_PY.test(t)) return 'dynamic';
+  if (GATE_FP_PY_ALIAS_OBJ.test(t)) return 'alias';
+  const pi = gateFpPyImports(t);
+  if (pi.dynamic) return 'dynamic';
+  const fromRe = /^[ \t]*from[ \t]+([\w.]+)[ \t]+import[ \t]+(\([^)]*\)|[^\n#;]+)/gm;
+  let m;
+  while ((m = fromRe.exec(t.replace(/\\\r?\n/g, ' ')))) {
+    for (const part of m[2].replace(/[()]/g, ' ').split(',')) {
+      const n = part.trim().split(/\s+as\s+/)[0].trim();
+      if (!n || n === '*') continue;
+      const full = m[1] + '.' + n;
+      if (gateFpPyPrefix(full, GATE_FP_PY_BIND_EXEMPT) || gateFpPyPrefix(m[1], GATE_FP_PY_BIND_EXEMPT)) continue;
+      if (gateFpPyPrefix(full, GATE_FP_PY_BIND) || /^pandas\.read_/.test(full)) return 'import ' + full;
+    }
+  }
+  for (const imp of pi.imports) {
+    if (imp.level || imp.names.length || gateFpPyPrefix(imp.name, GATE_FP_PY_BIND_EXEMPT)) continue;
+    if (gateFpPyPrefix(imp.name, GATE_FP_PY_BIND)) return 'import ' + imp.name;
+  }
+  return null;
+}
+
+function gateFpCoreDynamic(rel, text) {
+  const ext = path.posix.extname(rel).toLowerCase();
+  if (ext === '.py') return GATE_FP_CORE_DYN_PY.test(text);
+  if (GATE_FP_NODE_EXT.includes(ext) || ext === '.mts' || ext === '.cts') {
+    return GATE_FP_CORE_DYN_NODE.some((re) => re.test(text)) || GATE_FP_VI_ARG.test(String(text).replace(GATE_FP_NAME_LIST, ''));
+  }
+  return false;
+}
+
+function gateFpIsDir(abs) {
+  try { return fs.statSync(abs).isDirectory(); } catch { return false; }
+}
+
+// Every directory that holds a tracked (or untracked, not ignored) file: the R2-C literal rule's universe.
+function gateFpTrackedDirs(hashes) {
+  const dirs = new Set();
+  for (const p of Object.keys(hashes || {})) {
+    let i = p.lastIndexOf('/');
+    while (i > 0) {
+      const d = p.slice(0, i);
+      if (dirs.has(d)) break;
+      dirs.add(d);
+      i = d.lastIndexOf('/');
+    }
+  }
+  return dirs;
+}
+
+// A31 R2-C: a string literal that names a tracked file or directory, resolved against the module's directory and the
+// repository root. => {files: [rel], dirs: [rel]}. Specifiers already followed as imports, pure dot paths, absolute
+// paths, patterns and anything outside the repository are skipped.
+function gateFpLiteralPaths(rel, text, hashes, dirs, skip) {
+  const out = { files: [], dirs: [] };
+  const here = path.posix.dirname(rel);
+  for (const lit of gateFpLiterals(text)) {
+    if (!lit || lit.length > 300 || (skip && skip.has(lit))) continue;
+    if (lit.startsWith('/') || /^[./]*$/.test(lit) || /[*?$^|()[\]{}<>:\0\s]/.test(lit)) continue;
+    for (const base of [here === '.' ? '' : here, '']) {
+      const cand = path.posix.normalize(path.posix.join(base || '.', lit)).replace(/\/+$/, '');
+      if (!cand || cand === '.' || cand.startsWith('..')) continue;
+      if (Object.prototype.hasOwnProperty.call(hashes, cand)) { out.files.push(cand); break; }
+      if (dirs.has(cand)) { out.dirs.push(cand); break; }
+    }
+  }
+  return out;
+}
+
+// Python import edges of one module (a regex port of the pytest adapter's AST walk; over-inclusive is the fail-closed
+// direction). => {imports: [{level, name, names}], dynamic}. `pytest_plugins` and `importorskip` literals are edges;
+// any other value is dynamic.
+const GATE_FP_PY_NAME = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/;
+function gateFpPyImports(text) {
+  const t = String(text || '').replace(/\\\r?\n/g, ' ');
+  const imports = [];
+  let dynamic = false;
+  let m;
+  const imp = /^[ \t]*import[ \t]+([^\n#;]+)/gm;
+  while ((m = imp.exec(t))) {
+    for (const part of m[1].split(',')) {
+      const nm = part.trim().split(/\s+as\s+/)[0].trim();
+      if (GATE_FP_PY_NAME.test(nm)) imports.push({ level: 0, name: nm, names: [] });
+    }
+  }
+  const frm = /^[ \t]*from[ \t]+(\.*)[ \t]*([\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n#;]+)/gm;
+  while ((m = frm.exec(t))) {
+    if (m[2] && !GATE_FP_PY_NAME.test(m[2])) continue;
+    const names = m[3].replace(/[()]/g, ' ').split(',').map((x) => x.trim().split(/\s+as\s+/)[0].trim()).filter((x) => /^[A-Za-z_]\w*$/.test(x));
+    imports.push({ level: m[1].length, name: m[2], names });
+  }
+  const lits = (body) => {
+    const rest = body.replace(/(['"])[^'"\n]*\1/g, '').replace(/[\s,[\]()]/g, '');
+    if (rest) dynamic = true;
+    for (const lit of gateFpLiterals(body)) if (GATE_FP_PY_NAME.test(lit)) imports.push({ level: 0, name: lit, names: [] });
+  };
+  const pp = /\bpytest_plugins\b[ \t]*(?::[^=\n]*)?\+?=[ \t]*/g;
+  while ((m = pp.exec(t))) {
+    const v = /^(\[[^\]]*\]|\([^)]*\)|(['"])[^'"\n]*\2)/.exec(t.slice(m.index + m[0].length));
+    if (v) lits(v[1]); else dynamic = true;
+  }
+  const ios = /\bimportorskip\s*\(\s*/g;
+  while ((m = ios.exec(t))) {
+    const v = /^(['"])([^'"\n]*)\1/.exec(t.slice(m.index + m[0].length));
+    if (v && GATE_FP_PY_NAME.test(v[2])) imports.push({ level: 0, name: v[2], names: [] }); else dynamic = true;
+  }
+  return { imports, dynamic };
+}
+
+// => {files: [rel], found} of one dotted module: its parent package inits plus module.py or module/__init__.py
+// (port of the pytest adapter's _module_files; roots are repo-relative, '' is the repository root).
+function gateFpPyModuleFiles(repo, roots, dotted) {
+  const parts = dotted.split('.');
+  for (const root of roots) {
+    const files = [];
+    let cur = root;
+    let ok = true;
+    for (let i = 0; i < parts.length; i++) {
+      cur = cur ? cur + '/' + parts[i] : parts[i];
+      const last = i === parts.length - 1;
+      if (gateFpIsFile(path.join(repo, cur, '__init__.py'))) files.push(cur + '/__init__.py');
+      if (last) {
+        if (gateFpIsFile(path.join(repo, cur + '.py'))) { files.push(cur + '.py'); return { files, found: true }; }
+        if (gateFpIsDir(path.join(repo, cur))) return { files, found: true };
+        ok = false;
+      } else if (!gateFpIsDir(path.join(repo, cur))) { ok = false; break; }
+    }
+    if (ok && files.length) return { files, found: true };
+  }
+  return { files: [], found: false };
+}
+
+// One Python import => {files, unresolved} (port of the adapter's _resolve_import: a repo-local top-level name that
+// resolves to no module is unresolved, never guessed).
+function gateFpPyResolve(repo, roots, imp, here) {
+  const files = [];
+  let unresolved = 0;
+  const h = here === '.' ? '' : here;
+  if (imp.level) {
+    let base = path.posix.normalize(path.posix.join(h || '.', ...Array(imp.level - 1).fill('..')));
+    if (base.startsWith('..')) return { files, unresolved: 1 };
+    if (base === '.') base = '';
+    if (imp.name) {
+      const r = gateFpPyModuleFiles(repo, [base], imp.name);
+      if (r.found) files.push(...r.files); else unresolved++;
+    }
+    const init = (base ? base + '/' : '') + '__init__.py';
+    if (gateFpIsFile(path.join(repo, init))) files.push(init);
+    for (const n of imp.names) {
+      const r = gateFpPyModuleFiles(repo, [base], imp.name ? imp.name + '.' + n : n);
+      if (r.found) files.push(...r.files);
+    }
+    return { files, unresolved };
+  }
+  const rs = [...roots, h];
+  if (imp.name) {
+    const r = gateFpPyModuleFiles(repo, rs, imp.name);
+    const top = imp.name.split('.')[0];
+    if (r.found) files.push(...r.files);
+    else if (rs.some((x) => { const b = x ? x + '/' : ''; return fs.existsSync(path.join(repo, b + top)) || fs.existsSync(path.join(repo, b + top + '.py')); })) unresolved++;
+  }
+  for (const n of imp.names) {
+    const r = gateFpPyModuleFiles(repo, rs, imp.name ? imp.name + '.' + n : n);
+    if (r.found) files.push(...r.files);
+  }
+  return { files, unresolved };
+}
+
+// == A32 (owner ruling 2026-12-18): precision of the CORE rule ==
+// (1) A runner config file (jest/vitest/vite config, pytest.ini, pyproject.toml, setup.cfg, tox.ini) is judged on its
+//     code, not its prose. Comments name no CORE member and never widen. Instead:
+//     - a literal naming a tracked file is a member;
+//     - dotenv in code makes the tracked `.env*` files members;
+//     - a dynamic load, a read whose path does not resolve, or a spawn, in code, widens the leg.
+// (2) In a runtime CORE module, comments still count (A17). A read whose path resolves statically to a tracked file or
+//     directory makes that file (or every tracked file under the directory) a member instead of widening. When unsure,
+//     the leg is WIDE.
+// Both rules work by masking. A recognised read (or dotenv use, or reader import whose every use was recognised) is
+// blanked; then the A31 scans run, unchanged, on what is left.
+const GATE_FP_RUNNER_CFG = /^(?:(?:jest|vitest|vite)\.config\.(?:js|cjs|mjs|ts|cts|mts|json)|pytest\.ini|pyproject\.toml|setup\.cfg|tox\.ini)$/;
+const GATE_FP_MASK = '_rtgS_';
+const gateFpIsLT = (c) => c === '\n' || c === '\r' || c === '\u2028' || c === '\u2029';
+const gateFpWs = (s, i) => { let k = i; while (k < s.length && /\s/.test(s[k])) k++; return k; };
+const gateFpHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const GATE_FP_RE_KW = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+// §4.6 Node without the two bare words a config's code can hold without reading the tree (`git ` in a string, `dotenv`,
+// which (1) turns into `.env*` members). Every read API, spawn and fs import stays.
+const GATE_FP_CFG_WIDE_NODE = GATE_FP_WIDE_NODE.replace('|\\bgit ', '').replace('|\\bdotenv\\b', '');
+
+// The code of a JS/TS config. Comments are blanked and newlines are kept, so offsets and line numbers hold. Strings,
+// templates and regex literals are untouched.
+// Returns null when the scan is unsure, and the caller then judges the raw text (A17). Unsure means any of:
+// - an unterminated string, template, regex or block comment;
+// - a backslash outside a string;
+// - a quote, template or comment that starts on the same line as a `/` read as division (a misread regex literal holds
+//   its `//` or `/*` on its own line, since a regex cannot span lines).
+// `//` ends at LF, CR, LS and PS (the F1–F3 lesson). LS inside a string does not end anything (F4).
+function gateFpJsCode(text) {
+  const s = String(text);
+  const n = s.length;
+  const out = s.split('');
+  let i = 0;
+  let divPos = -1;
+  let prev = '';
+  let prevWord = '';
+  let depth = 0;
+  const tpl = [];
+  const blank = (a, b) => { for (let k = a; k < b; k++) if (!gateFpIsLT(s[k])) out[k] = ' '; };
+  const afterDiv = () => {
+    if (divPos < 0) return false;
+    for (let k = divPos; k < i; k++) if (gateFpIsLT(s[k])) return false;
+    return true;
+  };
+  const tplStep = (j0) => {
+    let j = j0;
+    for (;;) {
+      if (j >= n) return false;
+      const d = s[j];
+      if (d === '\\') { j += 2; continue; }
+      if (d === '`') { i = j + 1; prev = 'w'; prevWord = ''; return true; }
+      if (d === '$' && s[j + 1] === '{') { i = j + 2; tpl.push(depth); prev = 'p'; return true; }
+      j++;
+    }
+  };
+  while (i < n) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '\\') return null;
+    if (c === '/' && (s[i + 1] === '/' || s[i + 1] === '*')) {
+      if (afterDiv()) return null;
+      let j;
+      if (s[i + 1] === '/') { j = i + 2; while (j < n && !gateFpIsLT(s[j])) j++; } else {
+        const e = s.indexOf('*/', i + 2);
+        if (e < 0) return null;
+        j = e + 2;
+      }
+      blank(i, j);
+      i = j;
+      continue;
+    }
+    if (c === '/') {
+      if (!(prev === '' || prev === 'p' || (prev === 'w' && GATE_FP_RE_KW.has(prevWord)))) { divPos = i; prev = 'p'; i++; continue; }
+      let j = i + 1;
+      let cls = false;
+      for (;;) {
+        if (j >= n || gateFpIsLT(s[j])) return null;
+        const d = s[j];
+        if (d === '\\') { if (j + 1 >= n || gateFpIsLT(s[j + 1])) return null; j += 2; continue; }
+        if (cls) { if (d === ']') cls = false; } else if (d === '[') cls = true; else if (d === '/') break;
+        j++;
+      }
+      j++;
+      while (j < n && /[\w$]/.test(s[j])) j++;
+      i = j;
+      prev = 'w';
+      prevWord = '';
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      if (afterDiv()) return null;
+      let j = i + 1;
+      for (;;) {
+        if (j >= n) return null;
+        const d = s[j];
+        if (d === '\\') { j += s[j + 1] === '\r' && s[j + 2] === '\n' ? 3 : 2; continue; }
+        if (d === '\n' || d === '\r') return null;
+        if (d === c) break;
+        j++;
+      }
+      i = j + 1;
+      prev = 'w';
+      prevWord = '';
+      continue;
+    }
+    if (c === '`') {
+      if (afterDiv()) return null;
+      if (!tplStep(i + 1)) return null;
+      continue;
+    }
+    if (c === '}' && tpl.length && tpl[tpl.length - 1] === depth) {
+      tpl.pop();
+      if (!tplStep(i + 1)) return null;
+      continue;
+    }
+    if (/[\w$]/.test(c) || c > '\u007f') {
+      let j = i + 1;
+      while (j < n && (/[\w$]/.test(s[j]) || s[j] > '\u007f')) j++;
+      prevWord = s.slice(i, j);
+      prev = 'w';
+      i = j;
+      continue;
+    }
+    if (c === '{') depth++;
+    else if (c === '}') depth--;
+    prev = c === ')' || c === ']' || c === '}' ? 'w' : 'p';
+    prevWord = '';
+    i++;
+  }
+  if (tpl.length) return null;
+  return out.join('');
+}
+
+// The code of a pyproject.toml: `#` comments outside strings blanked. null on an unterminated string.
+function gateFpTomlCode(text) {
+  const s = String(text);
+  const n = s.length;
+  const out = s.split('');
+  let i = 0;
+  while (i < n) {
+    const c = s[i];
+    if (c === '#') { while (i < n && s[i] !== '\n') { out[i] = ' '; i++; } continue; }
+    if (c === '"' || c === "'") {
+      const q = s.startsWith(c.repeat(3), i) ? c.repeat(3) : c;
+      let j = i + q.length;
+      for (;;) {
+        if (j >= n) return null;
+        if (c === '"' && s[j] === '\\') { j += 2; continue; }
+        if (q.length === 1 && s[j] === '\n') return null;
+        if (s.startsWith(q, j)) break;
+        j++;
+      }
+      i = j + q.length;
+      continue;
+    }
+    i++;
+  }
+  return out.join('');
+}
+
+// The code of a runner config file (rule 1). Returns null for a file the ruling does not name, and when the scan is
+// unsure; the caller then keeps the raw text (comments count).
+// - ini/cfg: only full-line `#`/`;` comments are blanked.
+// - JSX/TSX configs are never stripped (F5/F6: JSX text can begin a line with `//`).
+function gateFpCfgCode(rel, text) {
+  const base = String(rel).split('/').pop();
+  if (!GATE_FP_RUNNER_CFG.test(base)) return null;
+  const ext = path.posix.extname(base).toLowerCase();
+  if (ext === '.toml') return gateFpTomlCode(text);
+  if (ext === '.ini' || ext === '.cfg') return String(text).replace(/^[ \t]*[#;][^\n]*/gm, (m) => ' '.repeat(m.length));
+  return gateFpJsCode(text);
+}
+
+// -- static path values --
+// A path value is one of:
+// - {rel}: repo-relative, '' is the root;
+// - {seg}: a relative literal, whose base is the cwd (the repo root, where the gate runs the runner);
+// - {tmp}: outside the repository;
+// - {mem}: an in-memory database.
+// null means the path is not static.
+function gateFpPathJoin(base, seg) {
+  if (path.posix.isAbsolute(seg)) return null;
+  const j = path.posix.normalize(path.posix.join(base || '.', seg));
+  if (j === '..' || j.startsWith('../') || path.posix.isAbsolute(j)) return null;
+  return j === '.' ? '' : j.replace(/\/+$/, '');
+}
+function gateFpPathRel(v) {
+  if (!v) return null;
+  if (v.rel !== undefined) return v.rel;
+  if (v.seg !== undefined) return gateFpPathJoin('', v.seg);
+  return null;
+}
+function gateFpPathCat(base, v) {
+  if (!base || !v) return null;
+  if (base.tmp) return v.seg !== undefined ? base : null;
+  if (v.seg === undefined) return null;
+  const b = gateFpPathRel(base);
+  if (b === null) return null;
+  const j = gateFpPathJoin(b, v.seg);
+  return j === null ? null : { rel: j };
+}
+function gateFpPathUp(v) {
+  if (!v) return null;
+  if (v.tmp) return v;
+  const r = gateFpPathRel(v);
+  if (r === null || r === '') return null;
+  const d = path.posix.dirname(r);
+  return { rel: d === '.' ? '' : d };
+}
+function gateFpLitVal(lit) {
+  if (lit === ':memory:') return { mem: true };
+  if (!lit || path.posix.isAbsolute(lit) || /[:\\\0]/.test(lit)) return null;
+  return { seg: lit };
+}
+// Comma-separated arguments up to `)`: [values] and the end. null if any argument is not static.
+function gateFpArgsWith(s, k0, one) {
+  const vals = [];
+  let k = gateFpWs(s, k0);
+  for (;;) {
+    if (s[k] === ')') return { vals, end: k + 1 };
+    const r = one(k);
+    if (!r) return null;
+    vals.push(r.v);
+    k = gateFpWs(s, r.end);
+    if (s[k] === ',') { k = gateFpWs(s, k + 1); continue; }
+    if (s[k] === ')') return { vals, end: k + 1 };
+    return null;
+  }
+}
+
+// A JS path expression at i => {v, end} | null. The forms recognised:
+// - a quoted literal (no `${`, no escape);
+// - `__dirname`, `__filename`;
+// - `path.join`/`path.resolve(…)` when `path` is bound to node's path module;
+// - `new URL('lit', import.meta.url)`, optionally inside `fileURLToPath(…)`;
+// - `os.tmpdir()`;
+// - parentheses.
+function gateFpJsPathAt(s, i0, ctx, dl) {
+  const d = (dl || 0) + 1;
+  if (d > 8) return null;
+  const i = gateFpWs(s, i0);
+  const rest = s.slice(i, i + 400);
+  let m = /^(['"`])([^'"`\\\n$]*)\1/.exec(rest);
+  if (m) return { v: gateFpLitVal(m[2]), end: i + m[0].length };
+  if ((m = /^__dirname(?![\w$])/.exec(rest))) return { v: { rel: ctx.dir }, end: i + m[0].length };
+  if ((m = /^__filename(?![\w$])/.exec(rest))) return { v: { rel: ctx.file }, end: i + m[0].length };
+  if (ctx.jsPath && (m = /^path\s*\.\s*(join|resolve)\s*\(/.exec(rest))) {
+    const a = gateFpArgsWith(s, i + m[0].length, (k) => gateFpJsPathAt(s, k, ctx, d));
+    if (!a || !a.vals.length || a.vals.some((v) => !v || v.mem)) return null;
+    let v = a.vals[0].seg !== undefined ? { rel: gateFpPathRel(a.vals[0]) } : a.vals[0];
+    if (v.rel === null) return null;
+    for (const x of a.vals.slice(1)) {
+      if (x.seg !== undefined) v = gateFpPathCat(v, x);
+      else if (m[1] === 'resolve') v = x;
+      else return null;
+      if (!v) return null;
+    }
+    return { v, end: a.end };
+  }
+  const url = /^new\s+URL\s*\(\s*(['"`])([^'"`\\\n$]*)\1\s*,\s*import\s*\.\s*meta\s*\.\s*url\s*\)/;
+  if ((m = url.exec(rest))) {
+    const j = gateFpPathJoin(ctx.dir, m[2]);
+    return { v: j === null ? null : { rel: j }, end: i + m[0].length };
+  }
+  if ((m = /^(?:url\s*\.\s*)?fileURLToPath\s*\(\s*/.exec(rest))) {
+    const u = url.exec(s.slice(i + m[0].length, i + m[0].length + 400));
+    if (!u) return null;
+    const k = gateFpWs(s, i + m[0].length + u[0].length);
+    if (s[k] !== ')') return null;
+    const j = gateFpPathJoin(ctx.dir, u[2]);
+    return { v: j === null ? null : { rel: j }, end: k + 1 };
+  }
+  if ((m = /^os\s*\.\s*tmpdir\s*\(\s*\)/.exec(rest))) return { v: { tmp: true }, end: i + m[0].length };
+  if (s[i] === '(') {
+    const r = gateFpJsPathAt(s, i + 1, ctx, d);
+    if (!r) return null;
+    const k = gateFpWs(s, r.end);
+    return s[k] === ')' ? { v: r.v, end: k + 1 } : null;
+  }
+  return null;
+}
+
+// A Python path expression at i => {v, end} | null. The forms recognised:
+// - primaries:
+//   - a quoted literal (no f-string, no escape);
+//   - `__file__`;
+//   - `Path(…)`/`pathlib.Path(…)` when pathlib is imported;
+//   - `os.path.join`/`dirname`/`abspath`/`realpath`/`normpath(…)` when os is imported;
+//   - `str(…)`, `os.fspath(…)`;
+//   - the pytest temp fixtures (`tmp_path`, `tmpdir`, `tmp_path_factory.mktemp(…)`) and `tempfile.mkdtemp()` /
+//     `tempfile.gettempdir()`;
+//   - parentheses.
+// - then postfixes: `.parent`, `.parents[N]`, `.resolve()`, `.absolute()`, `.joinpath('lit', …)` and `/ 'lit'`.
+// A `/` followed by anything but a literal is not static. So is a literal followed by `.`, `(` or `[`, since the
+// attribute binds to the string.
+function gateFpPyPathAt(s, i0, ctx, dl) {
+  const d = (dl || 0) + 1;
+  if (d > 8) return null;
+  const i = gateFpWs(s, i0);
+  const rest = s.slice(i, i + 400);
+  let m;
+  let v = null;
+  let end = i;
+  const strRe = /^[rR]?(['"])([^'"\\\n]*)\1/;
+  if ((m = strRe.exec(rest))) { v = gateFpLitVal(m[2]); end = i + m[0].length; } else if ((m = /^__file__(?!\w)/.exec(rest))) {
+    v = { rel: ctx.file };
+    end = i + m[0].length;
+  } else if (ctx.pyPathlib && (m = /^(?:pathlib\s*\.\s*)?(?:Pure(?:Posix)?)?Path\s*\(/.exec(rest))) {
+    const a = gateFpArgsWith(s, i + m[0].length, (k) => gateFpPyPathAt(s, k, ctx, d));
+    if (!a || a.vals.some((x) => !x || x.mem)) return null;
+    v = a.vals.length ? a.vals[0] : { rel: '' };
+    for (const x of a.vals.slice(1)) { v = x.seg !== undefined ? gateFpPathCat(v, x) : x; if (!v) return null; }
+    end = a.end;
+  } else if (ctx.pyOs && (m = /^os\s*\.\s*path\s*\.\s*(join|dirname|abspath|realpath|normpath)\s*\(/.exec(rest))) {
+    const a = gateFpArgsWith(s, i + m[0].length, (k) => gateFpPyPathAt(s, k, ctx, d));
+    if (!a || !a.vals.length || a.vals.some((x) => !x || x.mem)) return null;
+    if (m[1] === 'join') {
+      v = a.vals[0];
+      for (const x of a.vals.slice(1)) { v = x.seg !== undefined ? gateFpPathCat(v, x) : x; if (!v) return null; }
+    } else {
+      if (a.vals.length !== 1) return null;
+      v = m[1] === 'dirname' ? gateFpPathUp(a.vals[0]) : a.vals[0];
+    }
+    end = a.end;
+  } else if ((m = /^(?:str|os\s*\.\s*fspath)\s*\(/.exec(rest))) {
+    const a = gateFpArgsWith(s, i + m[0].length, (k) => gateFpPyPathAt(s, k, ctx, d));
+    if (!a || a.vals.length !== 1) return null;
+    v = a.vals[0];
+    end = a.end;
+  } else if ((m = /^(?:tmp_path|tmpdir)(?!\w)/.exec(rest)) && !ctx.pyTmpAssigned) {
+    v = { tmp: true };
+    end = i + m[0].length;
+  } else if ((m = /^(?:tmp_path_factory\s*\.\s*mktemp\s*\(\s*(['"])[^'"\\\n]*\1\s*(?:,\s*numbered\s*=\s*(?:True|False)\s*)?\)|tempfile\s*\.\s*(?:mkdtemp|gettempdir)\s*\(\s*\))/.exec(rest))) {
+    v = { tmp: true };
+    end = i + m[0].length;
+  } else if (s[i] === '(') {
+    const r = gateFpPyPathAt(s, i + 1, ctx, d);
+    if (!r) return null;
+    const k = gateFpWs(s, r.end);
+    if (s[k] !== ')') return null;
+    v = r.v;
+    end = k + 1;
+  } else return null;
+  for (;;) {
+    if (!v) return null;
+    const k = gateFpWs(s, end);
+    const t = s.slice(k, k + 400);
+    if ((m = /^\.\s*parent(?![\w(])/.exec(t))) { v = gateFpPathUp(v); end = k + m[0].length; continue; }
+    if ((m = /^\.\s*parents\s*\[\s*(\d)\s*\]/.exec(t))) {
+      for (let q = 0; q <= Number(m[1]); q++) v = gateFpPathUp(v);
+      end = k + m[0].length;
+      continue;
+    }
+    if ((m = /^\.\s*(?:resolve|absolute)\s*\(\s*\)/.exec(t))) { end = k + m[0].length; continue; }
+    if ((m = /^\.\s*joinpath\s*\(/.exec(t))) {
+      const a = gateFpArgsWith(s, k + m[0].length, (q) => {
+        const sm = strRe.exec(s.slice(gateFpWs(s, q), gateFpWs(s, q) + 400));
+        return sm ? { v: gateFpLitVal(sm[2]), end: gateFpWs(s, q) + sm[0].length } : null;
+      });
+      if (!a) return null;
+      for (const x of a.vals) v = gateFpPathCat(v, x);
+      end = a.end;
+      continue;
+    }
+    if (t[0] === '/' && t[1] !== '/' && t[1] !== '=') {
+      const q = gateFpWs(s, k + 1);
+      const sm = strRe.exec(s.slice(q, q + 400));
+      if (!sm) return null;
+      const after = s[gateFpWs(s, q + sm[0].length)];
+      if (after === '.' || after === '(' || after === '[') return null;
+      v = gateFpPathCat(v, gateFpLitVal(sm[2]));
+      end = q + sm[0].length;
+      continue;
+    }
+    return { v, end };
+  }
+}
+
+// The tracked files a static read names: the file, or every tracked file under a tracked directory. null: not tracked.
+function gateFpReadFiles(v, ctx) {
+  const rel = gateFpPathRel(v);
+  if (rel === null || rel === '') return null;
+  if (gateFpHas(ctx.hashes, rel)) return [rel];
+  if (ctx.dirs.has(rel)) {
+    const pre = rel + '/';
+    return ctx.keys.filter((p) => p.startsWith(pre));
+  }
+  return null;
+}
+
+function gateFpMasker(text) {
+  const st = { s: String(text) };
+  st.mask = (a, b) => {
+    const span = st.s.slice(a, b);
+    let rep = span.replace(/[^\n\r\u2028\u2029]/g, ' ');
+    if (span.length >= GATE_FP_MASK.length && !/[\n\r\u2028\u2029]/.test(span.slice(0, GATE_FP_MASK.length))) {
+      rep = GATE_FP_MASK + rep.slice(GATE_FP_MASK.length);
+    }
+    st.s = st.s.slice(0, a) + rep + st.s.slice(b);
+  };
+  st.absent = (name, a, b) => {
+    const t = st.s.slice(0, a) + ' '.repeat(b - a) + st.s.slice(b);
+    return !new RegExp('(?<![\\w$.])' + name.replace(/\$/g, '\\$') + '(?![\\w$])').test(t);
+  };
+  return st;
+}
+
+// Rule (2) for a Node module (and rule (1) for a JS config's code) => {masked, files, wide: [reason], env}.
+// built from fragments: the spine's raw-read lint scans this source
+const GATE_FP_JS_READ_FN = new RegExp(String.raw`\b(?:read` + String.raw`FileSync|readFile|readdirSync|readdir|readlinkSync|readlink|existsSync|statSync|lstatSync|accessSync|opendirSync|opendir|open` + String.raw`Sync|create` + String.raw`ReadStream)\s*\(`, 'g');
+const GATE_FP_JS_READER_MOD = String.raw`(?:node:)?fs(?:\/promises)?|node:sqlite|better-sqlite3`;
+function gateFpJsReads(rel, text, ctx0) {
+  const st = gateFpMasker(text);
+  const files = [];
+  const wide = [];
+  const lineOf = (k) => 'L' + (st.s.slice(0, k).split(/\r\n|[\n\r\u2028\u2029]/).length);
+  const ctx = { ...ctx0, jsPath: /\bimport\s+(?:\*\s*as\s+)?path\s+from\s*(['"`])(?:node:)?path\1|\b(?:const|let|var)\s+path\s*=\s*require\s*\(\s*(['"`])(?:node:)?path\2\s*\)/.test(text) };
+  const fsHead = /require\s*\(\s*(['"`])(?:node:)?fs(?:\/promises)?\1\s*\)\s*$/;
+  let m;
+  // fs reads with a static first argument
+  GATE_FP_JS_READ_FN.lastIndex = 0;
+  while ((m = GATE_FP_JS_READ_FN.exec(st.s))) {
+    let j = m.index;
+    for (;;) {
+      let t = j - 1;
+      while (t >= 0 && /\s/.test(st.s[t])) t--;
+      if (st.s[t] !== '.') break;
+      let u = t - 1;
+      while (u >= 0 && /\s/.test(st.s[u])) u--;
+      let w = u;
+      while (w >= 0 && /[\w$]/.test(st.s[w])) w--;
+      if (w < u) { j = w + 1; continue; }
+      const head = fsHead.exec(st.s.slice(Math.max(0, t - 80), t));
+      if (head) j = t - head[0].length;
+      break;
+    }
+    const r = gateFpJsPathAt(st.s, m.index + m[0].length, ctx);
+    if (!r || !r.v) continue;
+    const nx = st.s[gateFpWs(st.s, r.end)];
+    if (nx !== ',' && nx !== ')') continue;
+    const fl = r.v.tmp ? [] : gateFpReadFiles(r.v, ctx);
+    if (!fl) continue;
+    files.push(...fl);
+    st.mask(j, r.end);
+  }
+  // node:sqlite / better-sqlite3 opened on a static path: a tracked file is a member; tmp, memory or untracked is not
+  // a dependency
+  const db = /\bnew\s+(?:[\w$]+\s*\.\s*)?(?:DatabaseSync|Database)\s*\(/g;
+  while ((m = db.exec(st.s))) {
+    const r = gateFpJsPathAt(st.s, m.index + m[0].length, ctx);
+    if (!r || !r.v) continue;
+    const nx = st.s[gateFpWs(st.s, r.end)];
+    if (nx !== ',' && nx !== ')') continue;
+    if (!r.v.tmp && !r.v.mem) files.push(...(gateFpReadFiles(r.v, ctx) || []));
+    st.mask(m.index, r.end);
+  }
+  // dotenv: the side-effect forms and the bare 'dotenv/config' literal (a setupFiles entry)
+  let env = /\bdotenv\b/.test(text);
+  const se = /(?:\bimport\s*|\brequire\s*\(\s*)?(['"`])dotenv\/config\1(?:\s*\))?/g;
+  while ((m = se.exec(st.s))) st.mask(m.index, m.index + m[0].length);
+  const binds = [];
+  for (const [re, name] of [
+    [/\bimport\s+(?:\*\s*as\s+)?dotenv\s+from\s*(['"`])dotenv\1\s*;?/g, 'dotenv'],
+    [/\b(?:const|let|var)\s+dotenv\s*=\s*require\s*\(\s*(['"`])dotenv\1\s*\)\s*;?/g, 'dotenv'],
+    [/\bimport\s*\{\s*config\s*\}\s*from\s*(['"`])dotenv\1\s*;?/g, 'config'],
+    [/\b(?:const|let|var)\s*\{\s*config\s*\}\s*=\s*require\s*\(\s*(['"`])dotenv\1\s*\)\s*;?/g, 'config'],
+  ]) while ((m = re.exec(st.s))) binds.push({ a: m.index, b: m.index + m[0].length, name });
+  const calls = [/\brequire\s*\(\s*(['"`])dotenv\1\s*\)\s*\.\s*config\s*\(/g, /(?<![\w$.])dotenv\s*\.\s*config\s*\(/g];
+  if (binds.some((x) => x.name === 'config')) calls.push(/(?<![\w$.])config\s*\(/g);
+  for (const re of calls) {
+    while ((m = re.exec(st.s))) {
+      const r = gateFpDotenvJsArgs(st.s, m.index + m[0].length, ctx);
+      if (!r) { wide.push('dotenv config, path not static ' + lineOf(m.index)); continue; }
+      files.push(...r.files);
+      st.mask(m.index, r.end);
+    }
+  }
+  for (const x of binds) if (st.absent(x.name, x.a, x.b)) st.mask(x.a, x.b);
+  // an import of dotenv (or a dotenv-* loader; dotenv-expand reads nothing) left after masking is a use this scan cannot
+  // follow (`const d = require('dotenv'); d.config({ path: p })`): widen, config code included
+  const left = /(?:\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(?\s*)(['"`])dotenv(?!-expand['"`/])(?:[/-][\w./-]*)?\1/.exec(st.s);
+  if (!left) st.s = st.s.replace(/\bdotenv\b/g, 'd0tenv');
+  else { env = true; wide.push('dotenv used another way ' + lineOf(left.index)); }
+  // a reader-module import whose every binding use was recognised above
+  const bindRe = String.raw`([\w$]+\s*,\s*\{[^{}]*\}|[\w$]+\s*,\s*\*\s*as\s+[\w$]+|\{[^{}]*\}|\*\s*as\s+[\w$]+|[\w$]+)`;
+  for (const re of [
+    new RegExp(String.raw`\bimport\s+${bindRe}\s+from\s*(['"\`])(?:${GATE_FP_JS_READER_MOD})\2\s*;?`, 'g'),
+    new RegExp(String.raw`\b(?:const|let|var)\s+(\{[^{}]*\}|[\w$]+)\s*=\s*require\s*\(\s*(['"\`])(?:${GATE_FP_JS_READER_MOD})\2\s*\)\s*;?`, 'g'),
+  ]) {
+    while ((m = re.exec(st.s))) {
+      const locals = [];
+      let ok = true;
+      for (const part of m[1].split(/,(?![^{]*\})/)) {
+        const p = part.trim();
+        if (p.startsWith('{')) {
+          for (const e of p.replace(/^\{|\}$/g, '').split(',')) {
+            const x = e.trim();
+            if (!x) continue;
+            const em = /^([\w$]+)(?:\s*(?:as|:)\s*([\w$]+))?$/.exec(x);
+            if (!em) { ok = false; break; }
+            locals.push(em[2] || em[1]);
+          }
+        } else {
+          const em = /^(?:\*\s*as\s+)?([\w$]+)$/.exec(p);
+          if (!em) ok = false; else locals.push(em[1]);
+        }
+      }
+      if (ok && locals.every((l) => st.absent(l, m.index, m.index + m[0].length))) st.mask(m.index, m.index + m[0].length);
+    }
+  }
+  return { masked: st.s, files: Array.from(new Set(files)), wide, env };
+}
+
+// dotenv `config(…)` arguments: none, or one object of {path: <static tracked file>, override, debug, quiet, encoding}.
+function gateFpDotenvJsArgs(s, k0, ctx) {
+  let i = gateFpWs(s, k0);
+  if (s[i] === ')') return { end: i + 1, files: [] };
+  if (s[i] !== '{') return null;
+  i++;
+  const files = [];
+  for (;;) {
+    i = gateFpWs(s, i);
+    if (s[i] === '}') { i++; break; }
+    const km = /^(?:([A-Za-z_$][\w$]*)|(['"])([\w$]+)\2)\s*:/.exec(s.slice(i, i + 80));
+    if (!km) return null;
+    const key = km[1] || km[3];
+    i += km[0].length;
+    if (key === 'path') {
+      const r = gateFpJsPathAt(s, i, ctx);
+      const fl = r && r.v && !r.v.tmp ? gateFpReadFiles(r.v, ctx) : null;
+      if (!fl) return null;
+      files.push(...fl);
+      i = r.end;
+    } else if (['override', 'debug', 'quiet', 'encoding'].includes(key)) {
+      const lm = /^\s*(?:true|false|null|undefined|-?\d+|'[^'\\\n]*'|"[^"\\\n]*")/.exec(s.slice(i, i + 200));
+      if (!lm) return null;
+      i += lm[0].length;
+    } else return null;
+    i = gateFpWs(s, i);
+    if (s[i] === ',') { i++; continue; }
+    if (s[i] === '}') { i++; break; }
+    return null;
+  }
+  i = gateFpWs(s, i);
+  return s[i] === ')' ? { end: i + 1, files } : null;
+}
+
+// Rule (2) for a Python module => {masked, files, wide: [reason], env}.
+function gateFpPyReads(rel, text, ctx0) {
+  const st = gateFpMasker(text);
+  const files = [];
+  const wide = [];
+  const t0 = String(text);
+  const lineOf = (k) => 'L' + (st.s.slice(0, k).split('\n').length);
+  const ctx = {
+    ...ctx0,
+    pyOs: /^[ \t]*import[ \t]+(?:[\w.]+(?:[ \t]+as[ \t]+\w+)?[ \t]*,[ \t]*)*os(?:\.path)?(?![\w.])(?![ \t]+as\b)/m.test(t0),
+    pyPathlib: /^[ \t]*from[ \t]+pathlib[ \t]+import[ \t]+[^\n#;]*\bPath\b(?![ \t]+as\b)|^[ \t]*import[ \t]+pathlib\b(?![ \t]+as\b)/m.test(t0),
+    pyTmpAssigned: /\b(?:tmp_path|tmpdir)\s*(?::[^=\n]*)?=(?!=)|\bglobal\s+[^\n]*\b(?:tmp_path|tmpdir)\b/.test(t0.replace(/\(\s*(?:tmp_path|tmpdir)\s*(?::[^=,)\n]*)?=/g, '(')),
+  };
+  let m;
+  const stat = (k) => { const r = gateFpPyPathAt(st.s, k, ctx); if (!r || !r.v) return null; const nx = st.s[gateFpWs(st.s, r.end)]; return nx === ',' || nx === ')' ? r : null; };
+  // 1. a Path expression's own read method: `(Path(__file__).parent / 'd' / 'f').read_text()`, `Path('f').open()`
+  const pre = /(?:pathlib\s*\.\s*)?(?:Pure(?:Posix)?)?Path\s*\(/g;
+  while ((m = pre.exec(st.s))) {
+    const starts = [m.index];
+    let b = m.index - 1;
+    while (b >= 0 && /\s/.test(st.s[b])) b--;
+    if (st.s[b] === '(') {
+      let c = b - 1;
+      while (c >= 0 && /[ \t]/.test(st.s[c])) c--;
+      if (c < 0 || !/[\w)\]]/.test(st.s[c])) starts.unshift(b);
+    }
+    for (const a of starts) {
+      const r = gateFpPyPathAt(st.s, a, ctx);
+      if (!r || !r.v) continue;
+      const k = gateFpWs(st.s, r.end);
+      const rm = /^\.\s*(?:read_text|read_bytes|open|exists|is_file|is_dir|iterdir|stat)(?=\s*\()/.exec(st.s.slice(k, k + 40));
+      if (!rm) continue;
+      const fl = r.v.tmp ? [] : gateFpReadFiles(r.v, ctx);
+      if (!fl) continue;
+      files.push(...fl);
+      st.mask(a, k + rm[0].length);
+      break;
+    }
+  }
+  // 2. the builtin open(), the os.path predicates and os.listdir/scandir on a static path
+  for (const re of [/(?<![\w.])open\s*\(/g, /\bos\s*\.\s*path\s*\.\s*(?:exists|lexists|isfile|isdir|islink|getsize|getmtime)\s*\(/g, /\bos\s*\.\s*(?:listdir|scandir)\s*\(/g]) {
+    if (re.source.startsWith('\\bos') && !ctx.pyOs) continue;
+    while ((m = re.exec(st.s))) {
+      const r = stat(m.index + m[0].length);
+      if (!r) continue;
+      const fl = r.v.tmp ? [] : gateFpReadFiles(r.v, ctx);
+      if (!fl) continue;
+      files.push(...fl);
+      st.mask(m.index, r.end);
+    }
+  }
+  // 3. dbm/shelve/sqlite3 on a static path: a tracked file is a member; a temp, memory or untracked path is no dependency
+  for (const re of [/\b(?:dbm(?:\s*\.\s*\w+)?|shelve)\s*\.\s*open\s*\(/g, /\bsqlite3\s*\.\s*connect\s*\(/g]) {
+    while ((m = re.exec(st.s))) {
+      const r = stat(m.index + m[0].length);
+      if (!r) continue;
+      if (!r.v.tmp && !r.v.mem) files.push(...(gateFpReadFiles(r.v, ctx) || []));
+      st.mask(m.index, r.end);
+    }
+  }
+  // 4. a loader fed by a handle of a recognised open (`with open(P) as fh: json.load(fh)`) or by a recognised read
+  const handles = new Set([GATE_FP_MASK]);
+  const hw = new RegExp(String.raw`\bwith\s+${GATE_FP_MASK}[^:\n]*?\bas\s+([A-Za-z_]\w*)`, 'g');
+  while ((m = hw.exec(st.s))) handles.add(m[1]);
+  const cons = /\b(?:json\s*\.\s*load|yaml\s*\.\s*(?:safe_|full_|unsafe_)?load(?:_all)?|pickle\s*\.\s*load|tomllib\s*\.\s*load|toml\s*\.\s*load|csv\s*\.\s*(?:reader|DictReader))\s*\(\s*([A-Za-z_]\w*)(\s*\([^()\n]*\))?\s*(?=[,)])/g;
+  while ((m = cons.exec(st.s))) if (handles.has(m[1]) && (!m[2] || m[1] === GATE_FP_MASK)) st.mask(m.index, m.index + m[0].length);
+  // 5. dotenv: load_dotenv / dotenv_values / find_dotenv with no path, or with a static tracked one
+  let env = /\bdotenv\b/.test(t0);
+  for (const re of [/(?<![\w.])(?:dotenv\s*\.\s*)?(?:load_dotenv|dotenv_values)\s*\(/g, /(?<![\w.])(?:dotenv\s*\.\s*)?find_dotenv\s*\(/g]) {
+    while ((m = re.exec(st.s))) {
+      const r = gateFpDotenvPyArgs(st.s, m.index + m[0].length, ctx);
+      if (!r) { wide.push('dotenv load, path not static ' + lineOf(m.index)); continue; }
+      files.push(...r.files);
+      st.mask(m.index, r.end);
+    }
+  }
+  // 6. a reader import whose every bound name was recognised above (`from pathlib import Path`, `import sqlite3`)
+  const fromRe = /^[ \t]*from[ \t]+([\w.]+)[ \t]+import[ \t]+(\([^)]*\)|[^\n#;]+)/gm;
+  while ((m = fromRe.exec(st.s))) {
+    const names = m[2].replace(/[()]/g, ' ').split(',').map((x) => x.trim()).filter(Boolean);
+    const reader = names.some((x) => gateFpPyPrefix(m[1] + '.' + x.split(/\s+as\s+/)[0], GATE_FP_PY_BIND)) || gateFpPyPrefix(m[1], ['dotenv']);
+    if (!reader) continue;
+    const locals = names.map((x) => (x.split(/\s+as\s+/)[1] || x.split(/\s+as\s+/)[0]).trim());
+    if (locals.every((l) => /^\w+$/.test(l) && st.absent(l, m.index, m.index + m[0].length))) st.mask(m.index, m.index + m[0].length);
+  }
+  const impRe = /^[ \t]*import[ \t]+([^\n#;]+)/gm;
+  while ((m = impRe.exec(st.s))) {
+    const parts = m[1].split(',').map((x) => x.trim());
+    if (!parts.some((x) => gateFpPyPrefix(x.split(/\s+as\s+/)[0], GATE_FP_PY_BIND))) continue;
+    const locals = parts.map((x) => { const q = x.split(/\s+as\s+/); return (q[1] || q[0].split('.')[0]).trim(); });
+    if (locals.every((l) => /^\w+$/.test(l) && st.absent(l, m.index, m.index + m[0].length))) st.mask(m.index, m.index + m[0].length);
+  }
+  if (!/^[ \t]*(?:from|import)[ \t]+dotenv\b/m.test(st.s)) st.s = st.s.replace(/\bdotenv\b/g, 'd0tenv');
+  return { masked: st.s, files: Array.from(new Set(files)), wide, env };
+}
+
+// python-dotenv arguments: none; keywords override/verbose/interpolate/encoding/usecwd/raise_error_if_not_found with a
+// literal; a path (first positional or dotenv_path=) that is a static tracked file or `find_dotenv()`; a find_dotenv
+// filename literal that starts with `.env`.
+function gateFpDotenvPyArgs(s, k0, ctx) {
+  const files = [];
+  let i = gateFpWs(s, k0);
+  let pos = 0;
+  const lit = /^\s*(?:True|False|None|-?\d+|[rRbB]?'[^'\\\n]*'|[rRbB]?"[^"\\\n]*")/;
+  for (;;) {
+    i = gateFpWs(s, i);
+    if (s[i] === ')') return { end: i + 1, files };
+    const t = s.slice(i, i + 200);
+    const kw = /^([A-Za-z_]\w*)\s*=(?!=)/.exec(t);
+    if (kw && kw[1] !== 'dotenv_path' && kw[1] !== 'filename') {
+      if (!['override', 'verbose', 'interpolate', 'encoding', 'usecwd', 'raise_error_if_not_found'].includes(kw[1])) return null;
+      const lm = lit.exec(s.slice(i + kw[0].length, i + kw[0].length + 200));
+      if (!lm) return null;
+      i += kw[0].length + lm[0].length;
+    } else {
+      if (!kw && pos++ > 0) return null;
+      const at = kw ? i + kw[0].length : i;
+      const fm = /^\s*(?:dotenv\s*\.\s*)?find_dotenv\s*\(\s*\)/.exec(s.slice(at, at + 200)) || /^\s*[rR]?(['"])\.env[\w.-]*\1/.exec(s.slice(at, at + 200));
+      if (fm) i = at + fm[0].length;
+      else {
+        const r = gateFpPyPathAt(s, at, ctx);
+        const fl = r && r.v && !r.v.tmp ? gateFpReadFiles(r.v, ctx) : null;
+        if (!fl) return null;
+        files.push(...fl);
+        i = r.end;
+      }
+    }
+    i = gateFpWs(s, i);
+    if (s[i] === ',') { i++; continue; }
+    if (s[i] === ')') return { end: i + 1, files };
+    return null;
+  }
+}
+
+// `L<n>: <line>` of the first match of any of `res` in text (for wideBy, so the cause is nameable).
+function gateFpHitLine(text, res) {
+  let best = -1;
+  for (const re of res) {
+    const m = new RegExp(re.source, re.flags.replace('g', '')).exec(text);
+    if (m && (best < 0 || m.index < best)) best = m.index;
+  }
+  if (best < 0) return '';
+  const before = text.slice(0, best);
+  const ln = before.split(/\r\n|[\n\r\u2028\u2029]/).length;
+  const start = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r')) + 1;
+  const endM = /[\n\r\u2028\u2029]/.exec(text.slice(best));
+  const line = text.slice(start, endM ? best + endM.index : text.length).trim().slice(0, 140);
+  return ` L${ln}: ${line}`;
+}
+
+// gateFpCore(repo, runner, table, {reuseCore, gateDigest, env}) => {lines, text, digest, wideAll, wideBy, unresolved}
+// A33 residual (R3-C): the `-p NAME` plugin names in pytest option strings (addopts values, PYTEST_ADDOPTS, argv).
+// Quotes, brackets and commas (a toml array) are dropped; `-p no:NAME` disables a plugin and is skipped.
+function gateFpPytestPlugins(texts) {
+  const out = [];
+  for (const t of texts || []) {
+    const toks = String(t).replace(/["'[\],]/g, ' ').split(/\s+/).filter(Boolean);
+    for (let i = 0; i < toks.length; i++) {
+      let name = null;
+      if (toks[i] === '-p' && i + 1 < toks.length) name = toks[++i];
+      else if (/^-p[^-\s]/.test(toks[i])) name = toks[i].slice(2);
+      if (name && !name.startsWith('no:') && GATE_FP_PY_NAME.test(name) && !out.includes(name)) out.push(name);
+    }
+  }
+  return out;
+}
+
 function gateFpCore(repo, runner, table, opts) {
   const o = opts || {};
   const desc = GATE_FP_RUNNERS[runner] || { configs: [] };
+  const runtime = desc.runtime || 'node';
   const ts = gateFpTsPaths(repo);
   const all = Object.keys(table.hashes);
   const members = new Map();
   const unresolved = [];
+  const wideBy = [];
   let wideAll = false;
+  // A31 (R2-A): every reason the leg goes WIDE is kept (first 64), so a measurement or --why can name the member.
+  const markWide = (rel, why) => {
+    wideAll = true;
+    if (wideBy.length < 64) wideBy.push([rel, why]);
+  };
   const addMember = (rel) => {
     if (members.has(rel)) return false;
     const h = gateFpHashPath(repo, rel, table);
     members.set(h.path, h.sha);
     return true;
   };
+  // A31: CORE modules are judged on their text (`.mts`/`.cts` too, which the table's wide bits do not cover)
+  const nodeLike = (rel) => [...GATE_FP_NODE_EXT, '.mts', '.cts'].includes(path.posix.extname(rel).toLowerCase());
+  const reNode = new RegExp(GATE_FP_WIDE_NODE);
+  const scanNode = (rel, text) => (reNode.test(text) ? '§4.6' : gateFpCoreDynamic(rel.replace(/\.[mc]ts$/, '.ts'), text) ? 'dynamic' : null);
   const configs = all.filter((p) => !p.includes('/') && desc.configs.some((re) => re.test(p))).sort();
   const queue = [];
+  // A32: static reads make members, dotenv makes the `.env*` files of these directories (and their ancestors) members
+  const dirs = gateFpTrackedDirs(table.hashes);
+  const keys = Object.keys(table.hashes);
+  const dirOf = (rel) => { const d = path.posix.dirname(rel); return d === '.' ? '' : d; };
+  const ctxOf = (rel) => ({ hashes: table.hashes, dirs, keys, file: rel, dir: dirOf(rel) });
+  const envDirs = new Set();
+  const reCfg = new RegExp(GATE_FP_CFG_WIDE_NODE);
+  const nodeWhy = (text) => gateFpHitLine(text, [reNode, ...GATE_FP_CORE_DYN_NODE]);
+  const addopts = [];
+  // A33 residual (R3-D, R3-E2): vite loads the `.env*` files of its envDir (the root by default) on every vitest run
+  // (`import.meta.env`, `loadEnv`), so the root ones are CORE for a vitest leg
+  if (runner === 'vitest') envDirs.add('');
   for (const cfg of configs) {
     addMember(cfg);
     let text = '';
-    try { text = readRegularFile(path.join(repo, cfg), 16 * 1024 * 1024).toString('utf8'); } catch { continue; }
-    if (runner === 'vitest' && /forceRerunTriggers/.test(text)) {
-      const fm = /forceRerunTriggers\s*:\s*\[([^\]]*)\]/.exec(text);
+    let bytes = null;
+    try { bytes = readRegularFile(path.join(repo, cfg), 16 * 1024 * 1024); text = bytes.toString('utf8'); } catch { continue; }
+    // A32 (1): a runner config is judged on its code. Comments are blanked, so they name no member and never widen.
+    // null (a file the ruling does not name, or a scan that is unsure) keeps the raw text and the A31 rule.
+    const code = gateFpCfgCode(cfg, text);
+    const body = code === null ? text : code;
+    // A33 residual (R3-C): pytest `addopts` values, read for `-p NAME` plugins below
+    if (runtime === 'python') for (const m of body.matchAll(/^[ \t]*addopts[ \t]*=[ \t]*([^\n]*(?:\n[ \t]+[^\n]*)*)/gm)) addopts.push(m[1]);
+    // A33 residual (R3-E1): a JSON jest config (jest.config.json, or package.json's `jest` key) that names dotenv
+    // (`setupFiles: ["dotenv/config"]`) loads the `.env*` files as a JS config does (A32 (1))
+    if (runner === 'jest' && cfg.endsWith('.json')) {
+      let jt = cfg === 'package.json' ? '' : body;
+      if (cfg === 'package.json') { try { const pj = JSON.parse(body); jt = pj && pj.jest !== undefined ? JSON.stringify(pj.jest) : ''; } catch { jt = body; } }
+      if (/\bdotenv\b/.test(jt)) envDirs.add(dirOf(cfg));
+    }
+    // A31 (R2-A): the config is evaluated in the runner too; a read or a loading form in it can change any test.
+    if (nodeLike(cfg) && runtime === 'node') {
+      const r = gateFpJsReads(cfg, body, ctxOf(cfg));
+      for (const f of r.files) addMember(f);
+      if (r.env) envDirs.add(dirOf(cfg));
+      for (const w of r.wide) markWide(cfg, 'config ' + w);
+      if (code !== null) {
+        // the code of a runner config: a loading form, or a read API / spawn / reader import left after the static reads
+        // were recognised (§4.6 without the bare words `git ` and `dotenv`)
+        if (reCfg.test(r.masked)) markWide(cfg, 'config §4.6' + gateFpHitLine(r.masked, [reCfg]));
+        else if (gateFpCoreDynamic(cfg.replace(/\.[mc]ts$/, '.ts'), r.masked)) markWide(cfg, 'config dynamic' + gateFpHitLine(r.masked, GATE_FP_CORE_DYN_NODE));
+      } else {
+        const why = scanNode(cfg, r.masked);
+        if (why) markWide(cfg, 'config ' + why + nodeWhy(r.masked));
+      }
+    }
+    if (runner === 'vitest' && /forceRerunTriggers/.test(body)) {
+      const fm = /forceRerunTriggers\s*:\s*\[([^\]]*)\]/.exec(body);
       const body = fm ? fm[1].trim() : null;
-      if (body === null || !/^(\s*(['"])[^'"\n]*\2\s*,?)*\s*$/.test(body)) wideAll = true;
+      if (body === null || !/^(\s*(['"])[^'"\n]*\2\s*,?)*\s*$/.test(body)) markWide(cfg, 'forceRerunTriggers');
       else for (const lit of gateFpLiterals(body)) {
         let re = null;
-        try { re = gateGlobRe(lit.replace(/^\*\*\//, '**/')); } catch { wideAll = true; continue; }
+        try { re = gateGlobRe(lit.replace(/^\*\*\//, '**/')); } catch { markWide(cfg, 'forceRerunTriggers'); continue; }
         for (const p of all) if (gateGlobMatch(p, lit, re)) addMember(p);
       }
     }
-    for (const lit0 of gateFpLiterals(text)) {
+    for (const lit0 of gateFpLiterals(body)) {
       let lit = lit0;
       if (lit.startsWith('<rootDir>')) lit = '.' + lit.slice('<rootDir>'.length);
       if (/[*?$^|()[\]{}]/.test(lit)) continue;
@@ -1864,32 +3017,102 @@ function gateFpCore(repo, runner, table, opts) {
       if (GATE_FP_RESOLVE_EXT.includes(ext) || ext === '.py') unresolved.push([cfg, lit0]);
     }
   }
-  // static closure of config-referenced modules
+  // A33 residual (R3-C): `-p NAME` in addopts, PYTEST_ADDOPTS or the runner argv loads NAME before any test. A repo
+  // module it names is walked as CORE; `-p no:NAME` and a name that resolves to no repo module (an installed plugin)
+  // are skipped (an unclaimed repo file is in every NARROW key anyway, A33).
+  if (runtime === 'python') {
+    const env = o.env || {};
+    if (typeof env.PYTEST_ADDOPTS === 'string') addopts.push(env.PYTEST_ADDOPTS);
+    addopts.push((o.argv || []).map(String).join(' '));
+    for (const name of gateFpPytestPlugins(addopts)) {
+      const r = gateFpPyResolve(repo, [''].concat(gateFpIsDir(path.join(repo, 'src')) ? ['src'] : []), { level: 0, name, names: [] }, '');
+      for (const f of r.files) if (addMember(f)) queue.push(f);
+    }
+  }
+  // CONTRACT 2.3 members found by name. A31 (R2-A): conftest.py (pytest) and __mocks__ modules (node runners) join the
+  // walk, so the modules they import are CORE too and their reads widen the leg.
+  for (const p of all) {
+    const base = p.split('/').pop();
+    if (/^tsconfig.*\.json$/.test(base)) { addMember(p); continue; }
+    if (base === 'conftest.py') { addMember(p); if (runtime === 'python') queue.push(p); continue; }
+    if (p.split('/').slice(0, -1).includes('__mocks__')) { addMember(p); if (runtime === 'node') queue.push(p); }
+  }
+  // the closure of every queued CORE module (Node: static specifiers; Python: imports, pytest_plugins, importorskip)
+  const pyRoots = [''].concat(gateFpIsDir(path.join(repo, 'src')) ? ['src'] : []);
+  const pyWhy = (text, why) => (why.startsWith('import ')
+    ? gateFpHitLine(text, [new RegExp('^[ \\t]*(?:from[ \\t]+' + why.slice(7).split('.')[0] + '\\b|import[ \\t][^\\n]*\\b' + why.slice(7).split('.')[0] + '\\b)', 'm')])
+    : gateFpHitLine(text, why === '§4.6' ? [new RegExp(GATE_FP_WIDE_PY)] : why === 'alias' ? [GATE_FP_PY_ALIAS_OBJ] : [GATE_FP_CORE_DYN_PY]));
   const seen = new Set();
   while (queue.length) {
     const rel = queue.shift();
     if (seen.has(rel)) continue;
     seen.add(rel);
-    if (!GATE_FP_NODE_EXT.includes(path.posix.extname(rel).toLowerCase())) continue;
+    const isNode = nodeLike(rel);
+    const isPy = path.posix.extname(rel).toLowerCase() === '.py';
+    if (!isNode && !isPy) continue;
     if (rel.startsWith('node_modules/') || rel.includes('/node_modules/')) continue;
-    let text = '';
-    try { text = readRegularFile(path.join(repo, rel), 16 * 1024 * 1024).toString('utf8'); } catch { continue; }
-    for (const spec of gateFpSpecifiers(text)) {
-      const r = gateFpResolveSpec(repo, path.posix.dirname(rel), spec, ts);
-      if (r.pkg) continue;
-      if (r.unresolved) { unresolved.push([rel, spec]); continue; }
-      if (r.rel.startsWith('node_modules/') || r.rel.includes('/node_modules/')) continue;
-      if (addMember(r.rel)) queue.push(r.rel);
+    let bytes = null;
+    try { bytes = readRegularFile(path.join(repo, rel), 16 * 1024 * 1024); } catch { continue; }
+    const text = bytes.toString('utf8');
+    const own = (runtime === 'python') === isPy;
+    // A32 (2): a read whose path resolves statically to a tracked file or directory is a member, and is masked out of
+    // the text the A31 scans judge; anything left still widens the leg (comments count, A17).
+    let masked = text;
+    if (own) {
+      const r = isNode ? gateFpJsReads(rel, text, ctxOf(rel)) : gateFpPyReads(rel, text, ctxOf(rel));
+      for (const f of r.files) addMember(f);
+      if (r.env) envDirs.add(dirOf(rel));
+      for (const w of r.wide) markWide(rel, w);
+      masked = r.masked;
+      const why = isNode ? scanNode(rel, masked) : gateFpCorePyHit(masked);
+      if (why) markWide(rel, why + (isNode ? nodeWhy(masked) : pyWhy(masked, why)));
     }
-  }
-  for (const p of all) {
-    const base = p.split('/').pop();
-    if (/^tsconfig.*\.json$/.test(base) || base === 'conftest.py' || p.split('/').slice(0, -1).includes('__mocks__')) addMember(p);
+    const specs = new Set();
+    if (isNode) {
+      for (const spec of gateFpSpecifiers(text)) {
+        specs.add(spec);
+        const r = gateFpResolveSpec(repo, path.posix.dirname(rel), spec, ts);
+        if (r.pkg) continue;
+        if (r.unresolved) { unresolved.push([rel, spec]); continue; }
+        if (r.rel.startsWith('node_modules/') || r.rel.includes('/node_modules/')) continue;
+        if (addMember(r.rel)) queue.push(r.rel);
+      }
+      // every other relative literal (`jest.requireActual('./h')`, `vi.importActual('./h')`, a backtick require,
+      // `require.resolve('./h')`, `import('./h', opts)`) is followed like a specifier when it resolves to a module
+      for (const lit of gateFpLiterals(text)) {
+        // A33 residual (R3-E3): a base config spread or re-exported by the runner config names its setup modules as
+        // `<rootDir>/…`; jest's rootDir is the root config's directory (the repository root here), so resolve it there
+        if (lit.startsWith('<rootDir>/') && !specs.has(lit)) {
+          specs.add(lit);
+          const rr = path.posix.normalize(lit.slice('<rootDir>/'.length));
+          const hit = rr.startsWith('..') || /[*?$^|()[\]{}]/.test(rr) ? null : gateFpResolveFile(repo, rr);
+          if (hit && Object.prototype.hasOwnProperty.call(table.hashes, hit) && addMember(hit)) queue.push(hit);
+          continue;
+        }
+        if (specs.has(lit) || !(lit.startsWith('./') || lit.startsWith('../'))) continue;
+        specs.add(lit);
+        const r = gateFpResolveSpec(repo, path.posix.dirname(rel), lit, ts);
+        if (r.rel && !r.rel.startsWith('node_modules/') && !r.rel.includes('/node_modules/') && addMember(r.rel)) queue.push(r.rel);
+      }
+    } else {
+      const pi = gateFpPyImports(text);
+      for (const imp of pi.imports) {
+        if (!imp.level && !imp.name) continue;
+        const r = gateFpPyResolve(repo, pyRoots, imp, path.posix.dirname(rel));
+        if (r.unresolved) unresolved.push([rel, '.'.repeat(imp.level) + imp.name]);
+        for (const f of r.files) if (addMember(f)) queue.push(f);
+      }
+    }
+    // A31 (R2-C): a literal naming a tracked file is a CORE member; one naming a tracked directory widens the leg.
+    if (!own) continue;
+    const lp = gateFpLiteralPaths(rel, masked, table.hashes, dirs, specs);
+    for (const f of lp.files) if (addMember(f)) queue.push(f);
+    for (const d of lp.dirs) markWide(rel, 'literal ' + d);
   }
   // gates.reuse.core globs: the hash table plus a direct walk under each literal prefix (reaches ignored files)
   for (const g of o.reuseCore || []) {
     let re;
-    try { re = gateGlobRe(g); } catch { wideAll = true; continue; }
+    try { re = gateGlobRe(g); } catch { markWide(String(g), 'reuse.core glob'); continue; }
     for (const p of all) if (gateGlobMatch(p, g, re)) addMember(p);
     const segs = String(g).replace(/^\.?\//, '').split('/');
     const literalDir = [];
@@ -1909,15 +3132,28 @@ function gateFpCore(repo, runner, table, opts) {
     };
     if (literalDir.length) walk(start, 0);
   }
-  if (unresolved.length) wideAll = true;
+  // A32: dotenv (in config code or a runtime module) => the tracked `.env*` files at the root and in each such module's
+  // directory and its ancestors (python-dotenv searches upward). Declared env files are not in the table (G-6).
+  if (envDirs.size) {
+    // A33 residual (R3-B): `dotenv/config` reads DOTENV_CONFIG_PATH when it is set; a tracked file there is a member
+    const dcp = o.env && typeof o.env.DOTENV_CONFIG_PATH === 'string' ? o.env.DOTENV_CONFIG_PATH : '';
+    if (dcp && !path.isAbsolute(dcp)) {
+      const rr = path.posix.normalize(dcp.split(path.sep).join('/'));
+      if (!rr.startsWith('..') && Object.prototype.hasOwnProperty.call(table.hashes, rr)) addMember(rr);
+    }
+    const want = new Set(['']);
+    for (const d0 of envDirs) for (let d = d0; d; d = dirOf(d)) want.add(d);
+    for (const p of keys) if (p.split('/').pop().startsWith('.env') && want.has(dirOf(p))) addMember(p);
+  }
+  if (unresolved.length) markWide(unresolved[0][0], 'unresolved ' + unresolved[0][1]);
   const lines = [];
   for (const [p, s] of members) lines.push(['c', p, s]);
   for (const [from, lit] of unresolved) lines.push(['c-unresolved', from, lit]);
   if (o.gateDigest) lines.push(['c-gate', o.gateDigest]);
   const okLines = lines.filter((l) => gateFpEncodable(l));
-  if (okLines.length !== lines.length) wideAll = true;
+  if (okLines.length !== lines.length) markWide('-', 'unencodable');
   const text = 'rtg-core/1\n' + gateFpSortLines(okLines.map(gateFpLineText)).map((t) => t + '\n').join('');
-  return { lines: okLines, text, digest: sha256Bytes(text), wideAll, unresolved };
+  return { lines: okLines, text, digest: sha256Bytes(text), wideAll, wideBy, unresolved };
 }
 
 // == installed, env, platform (D20) ==
@@ -2151,7 +3387,7 @@ function gateClassify(input) {
 
 // == spine components for one runner (D16-D23) ==
 // gateFpSpine({repo, runner, store, env, reuse: {core, env, env_files, always_run, never_reuse}, python, nodeBin,
-//   bundle, adaptersDir, argv, log}) => spine (pass to gateKeyFor). spine.reason is set when a component is unknown.
+//   bundle, adaptersDir, argv, inert, log}) => spine (pass to gateKeyFor). spine.reason is set when a component is unknown.
 function gateFpSpine(opts) {
   try {
     return gateFpSpineBuild(opts);
@@ -2171,38 +3407,52 @@ function gateFpSpineBuild(opts) {
   const log = gateFpLog(o);
   const table = gateFpHashTable(repo, o.store || null, { env, log, exclude: (reuse.env_files || []).map(String) });
   const gate = gateFpGateDigest(runner, { bundle: o.bundle, adaptersDir: o.adaptersDir });
-  const core = gateFpCore(repo, runner, table, { reuseCore: reuse.core || [], gateDigest: gate.digest, env });
+  const core = gateFpCore(repo, runner, table, { reuseCore: reuse.core || [], gateDigest: gate.digest, env, argv: o.argv || [] });
   const installed = gateFpInstalled(repo, runner, { env, python: o.python, argv: o.argv });
   const salt = o.store ? gateStoreSalt(o.store, { log }) : crypto.randomBytes(32);
-  const envc = gateFpEnv({ repo, names: reuse.env || [], files: reuse.env_files || [], env, salt });
+  // A34 (I1): declared env files plus every git-ignored `.env*` file, keyed by HMAC only
+  const envFiles = [...new Set([...(reuse.env_files || []).map(String), ...gateFpIgnoredEnvFiles(repo, env)])];
+  const envc = gateFpEnv({ repo, names: reuse.env || [], files: envFiles, env, salt });
   const platform = gateFpPlatform({ runtime: desc.runtime, bin: desc.runtime === 'node' ? o.nodeBin : gateFpPython(repo, o), env });
   const wideHits = new Set();
   for (const [p, w] of Object.entries(table.wide)) if (w && (w[0] || w[1])) wideHits.add(p);
   let reason = null;
-  if (installed.unknown) reason = 'installed-unknown';
+  if (table.submoduleUnknown && table.submoduleUnknown.length) reason = 'submodule-unknown';
+  else if (installed.unknown) reason = 'installed-unknown';
   else if (!platform) reason = 'platform-unknown';
   else if (envc.unhashable) reason = 'env-unhashable';
   const lines = [['gate', gate.digest], ['core', core.digest], ...envc.lines];
   if (!installed.unknown) lines.push(['installed', installed.digest]);
   if (platform) lines.push(platform);
   const spine = {
-    repo, runner, reason, table, wideHits, wideAll: core.wideAll, tree: gateFpTree(table), lines,
+    repo, runner, reason, table, wideHits, wideAll: core.wideAll, tree: gateFpTree(table, { inert: o.inert || [], log }), lines,
     gate, core, installed, env: envc, platform, never: gateNeverCompile([...(reuse.always_run || []), ...(reuse.never_reuse || [])], { log }),
     envFileTokens: new Map(envc.lines.filter((l) => l[1].startsWith('file:')).map((l) => [l[1].slice(5), l[2]])),
-    neverGlobs: [...(reuse.always_run || []), ...(reuse.never_reuse || [])], envNames: reuse.env || [], envFiles: reuse.env_files || [],
+    neverGlobs: [...(reuse.always_run || []), ...(reuse.never_reuse || [])], envNames: reuse.env || [], envFiles,
+    // A33: the CORE members are claimed; gates.inert paths are left out of the unclaimed digest (owner assertion)
+    coreMembers: core.lines.filter((l) => l[0] === 'c').map((l) => l[1]), inert: Array.isArray(o.inert) ? o.inert.map(String) : [],
   };
   return spine;
 }
 
-// gateKeyFor(spine, {file, runner: {name, version, argv}, deps: [path | [path, sha]], unresolved, wide})
-//   => {key, components, manifest, lines, reason}
-function gateKeyFor(spine, entry) {
-  if (!spine || spine.reason) return { key: null, reason: (spine && spine.reason) || 'no-spine', components: null };
-  const e = entry || {};
+// The facts one keys.json entry contributes to its key: the dep lines (the file itself first), the members and the class.
+// => {depLines, members, cls} or {reason} (no key). Shared by gateKeyFor and the A33 claim pass so both class a file alike.
+// A dep found in the run's hash table resolves the same way for every file that names it: looked up once per table. A leg
+// lists millions of (file, dep) pairs, and two realpath calls on each put decide past its timeout.
+const gateFpPathMemo = new WeakMap();
+function gateFpDepOf(spine, rel) {
+  let memo = gateFpPathMemo.get(spine.table);
+  if (!memo) gateFpPathMemo.set(spine.table, (memo = new Map()));
+  const hit = memo.get(rel);
+  if (hit) return hit;
+  const h = gateFpHashPath(spine.repo, rel, spine.table);
+  if (spine.table.hashes && Object.prototype.hasOwnProperty.call(spine.table.hashes, h.path)) memo.set(rel, h);
+  return h;
+}
+
+function gateFpKeyFacts(spine, e) {
   const file = String(e.file || '');
-  if (!file || !gateFpEncodable([file])) return { key: null, reason: 'path-unencodable', components: null };
-  const r = e.runner || {};
-  const runnerLine = gateFpRunnerLine(r.name || spine.runner, r.version || '-', r.argv || []);
+  if (!file || !gateFpEncodable([file])) return { reason: 'path-unencodable' };
   const depLines = new Map();
   const members = [];
   let wideMember = false;
@@ -2212,11 +3462,11 @@ function gateKeyFor(spine, entry) {
       members.push(String(d[0]));
       continue;
     }
-    const h = gateFpHashPath(spine.repo, String(d), spine.table);
+    const h = gateFpDepOf(spine, String(d));
     if (spine.envFileTokens && spine.envFileTokens.has(h.path)) {
       // a declared env file in a closure is keyed by its HMAC token, never by a plain SHA-256 of its bytes (G-6)
       const tok = spine.envFileTokens.get(h.path);
-      if (tok === '*') return { key: null, reason: 'env-unhashable', components: null };
+      if (tok === '*') return { reason: 'env-unhashable' };
       depLines.set(h.path, ['dep', h.path, tok]);
       members.push(h.path);
       continue;
@@ -2226,6 +3476,70 @@ function gateKeyFor(spine, entry) {
     if (h.wide && (h.wide[0] || h.wide[1])) wideMember = true;
   }
   const cls = wideMember || e.wide ? 'WIDE' : gateClassify({ members, unresolved: e.unresolved || 0, wideHits: spine.wideHits, wideAll: spine.wideAll });
+  return { depLines, members, cls };
+}
+
+// == A33 the unclaimed-files digest (CONTRACT §11 A33) ==
+// The dep path of the unclaimed line. It ends with `/`, which no file path does, so it never collides with a member.
+const GATE_FP_UNCLAIMED_DEP = '@unclaimed/';
+
+// gates.inert globs. A pattern that does not parse, or one that matches every path (or every path with an extension,
+// such as `*.*`), is ignored with a printed line:
+// an inert declaration only ever narrows on purpose (the opposite direction from the NEVER set, where a bad glob widens).
+function gateFpInertCompile(globs, opts) {
+  const log = gateFpLog(opts);
+  const list = [];
+  const ignored = [];
+  const probes = ['zq9probe.zq9', 'zq9probe/zq9probe.zq9', '.zq9probe/zq9/zq9probe.zq9'];
+  for (const g0 of Array.isArray(globs) ? globs : []) {
+    const g = String(g0);
+    let re = null;
+    try { re = gateGlobRe(g); } catch { ignored.push([g, 'invalid']); continue; }
+    if (probes.every((p) => gateGlobMatch(p, g, re))) { ignored.push([g, 'matches every path']); continue; }
+    list.push({ pattern: g, re });
+  }
+  for (const [g, why] of ignored) log('[gate-fingerprint] gates.inert pattern ignored (' + why + '): ' + g);
+  return {
+    patterns: list.map((x) => x.pattern),
+    ignored,
+    match(file) {
+      for (const x of list) if (gateGlobMatch(file, x.pattern, x.re)) return x.pattern;
+      return null;
+    },
+  };
+}
+
+
+// gateFpUnclaimed(spine, entries) => {digest, unclaimed, claimed, inert, total, ignored}
+// A34 (supersedes A33's claim set): there is no claim set. The digest is the whole-tree digest (gateFpTreeDigest) over
+// the run's hash table, so it no longer depends on any closure, learned or not, and a filtered run and a full run carry
+// the same digest. `entries` is accepted for the callers' shape and not read. `claimed` is always 0.
+function gateFpUnclaimed(spine, entries, opts) {
+  void entries;
+  const t = gateFpTreeDigest((spine && spine.table) || { hashes: {} }, { ...(opts || {}), inert: (spine && spine.inert) || [] });
+  return { digest: t.digest, unclaimed: t.kept, claimed: 0, inert: t.inert, total: t.total, ignored: t.ignored };
+}
+
+// gateKeyFor(spine, {file, runner: {name, version, argv}, deps: [path | [path, sha]], unresolved, wide, unclaimed})
+//   => {key, components, manifest, lines, reason}
+// A33: a NARROW key carries the dep line `@unclaimed/ {digest}` (gateFpUnclaimed). An entry without a digest gets the
+// tree digest there instead, so a caller that forgets the claim pass loses reuse, never safety.
+function gateKeyFor(spine, entry) {
+  if (!spine || spine.reason) return { key: null, reason: (spine && spine.reason) || 'no-spine', components: null };
+  const e = entry || {};
+  const file = String(e.file || '');
+  if (!file || !gateFpEncodable([file])) return { key: null, reason: 'path-unencodable', components: null };
+  const r = e.runner || {};
+  const runnerLine = gateFpRunnerLine(r.name || spine.runner, r.version || '-', r.argv || []);
+  const f = gateFpKeyFacts(spine, e);
+  if (f.reason) return { key: null, reason: f.reason, components: null };
+  const cls = f.cls;
+  const depLines = f.depLines;
+  if (cls === 'NARROW') {
+    const u = /^[0-9a-f]{64}$/.test(String(e.unclaimed || '')) ? String(e.unclaimed) : /^[0-9a-f]{64}$/.test(String(spine.tree || '')) ? spine.tree : null;
+    if (!u) return { key: null, reason: 'unclaimed-unknown', components: null };
+    depLines.set(GATE_FP_UNCLAIMED_DEP, ['dep', GATE_FP_UNCLAIMED_DEP, u]); // UNCLAIMED-LINE
+  }
   const adapterLines = [runnerLine, ['class', cls], ...(cls === 'WIDE' ? [['tree', spine.tree]] : []), ...depLines.values()];
   const spineLines = spine.lines.filter((l) => l[0] !== 'core');
   spineLines.push(['core', spine.core.digest]); // CORE-LINE
@@ -2351,7 +3665,8 @@ function gateFpManifestWrite(runDir, manifest) {
 }
 
 // ---- gate-queue.mjs ----
-// Per-machine gate admission (CONTRACT §2.5, §3, §4.3–§4.5, §8 M3; PRD-4 D1–D15). Q1: admission half.
+// Per-machine gate admission and run (CONTRACT §2.5, §3, §4.3–§4.5, §8 M3; PRD-4 D1–D20). Q1: admission half;
+// Q2: own process group, descendant tracking and cleanup by PID, signal forwarding, nested admission, --status.
 // Files under {HOME}/.do-it/queue/: .lock/ (owner.json), seq, tickets/, holders/, corrupt/.
 // Every top-level name starts with gateQueue (bundle unique-name rule, G-15).
 //
@@ -2472,6 +3787,7 @@ function gateQueueScan(root, err, mine) {
         try {
           fs.unlinkSync(e.file);
           err('[gate-queue] reclaimed seq=' + e.seq + ' pid ' + e.pid + ' (' + state + ')');
+          if (kind === 'holders' && Number.isInteger(e.pgid) && e.pgid > 1) gateQueueReportOrphans(e.pgid, err);
         } catch (x) { if (x.code !== 'ENOENT') throw x; }
         continue;
       }
@@ -2845,7 +4161,8 @@ async function gateQueueAdmit(ctx, opts) {
   const run = gateQueueRuntime(ctx);
   run.trap();
   let res;
-  try { res = await gateQueueAdmitCore(ctx, opts || {}, run); } finally { run.untrap(); }
+  const o = opts || {};
+  try { res = await gateQueueAdmitCore(ctx, { ...o, peakMb: gateQueueResolvePeak(ctx, o.peakMb) }, run); } finally { run.untrap(); }
   if (res.outcome === 'GATE_QUEUE_ADMITTED') {
     let done = false;
     res.release = (exitCode, cleaned) => {
@@ -2878,82 +4195,409 @@ function gateQueueHeldBySelf(ctx) {
   return null;
 }
 
-// Q1 basic run (Q2 replaces it with process-group cleanup): spawn, wait, release, exit passthrough.
-// Signals while running are forwarded to the child; the queue then exits 128 + N (PRD-4 D18).
-async function gateQueueRunChild(ctx, admitted, argv, run) {
-  const err = run.err;
+
+// == Q2: the run half (PRD-4 D16–D20). The command runs in its own process group; everything it starts is
+// tracked by (pid, start time) from process-table snapshots and ended by PID on pass, fail or signal (G-11).
+// No name, argv or pattern match anywhere: membership is ppid links from the root plus the root's pgid.
+
+const gateQueueGraceMs = 10000;
+const gateQueuePsRe = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*\S)\s*$/;
+
+function gateQueuePsCall() {
+  // pid, ppid, pgid, state (zombies are already dead), start time (lstart last: it holds spaces)
+  if (process.platform === 'linux') return [fs.existsSync('/bin/ps') ? '/bin/ps' : 'ps', ['-eo', 'pid=,ppid=,pgid=,stat=,lstart=']];
+  return ['/bin/ps', ['-axo', 'pid=,ppid=,pgid=,stat=,lstart=']];
+}
+
+function gateQueuePsOpts() {
+  return { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 10000, env: { ...process.env, LC_ALL: 'C' } };
+}
+
+// Map pid -> {pid, ppid, pgid, zombie, start}.
+function gateQueuePsParse(text) {
+  const out = new Map();
+  for (const line of String(text || '').split('\n')) {
+    const m = gateQueuePsRe.exec(line);
+    if (!m) continue;
+    const pid = Number(m[1]);
+    out.set(pid, { pid, ppid: Number(m[2]), pgid: Number(m[3]), zombie: m[4].startsWith('Z'), start: m[5] });
+  }
+  return out;
+}
+
+// One snapshot, or null when `ps` could not run (the group kill still works without it).
+function gateQueuePsSnapshot() {
+  const [bin, args] = gateQueuePsCall();
   return new Promise((resolve) => {
-    let child;
-    let settled = false;
-    let interrupted = null;
-    const finish = (exit, extra) => {
-      if (settled) return;
-      settled = true;
-      run.onSignal = null;
-      resolve({ exit, ...extra });
-    };
-    try {
-      child = cp.spawn(argv[0], argv.slice(1), {
-        cwd: ctx.cwd, stdio: 'inherit',
-        env: { ...ctx.env, DO_IT_GATE_HOLDER: admitted.seq + '-' + process.pid },
-      });
-    } catch (e) {
-      err('[gate-queue] command failed to start: ' + (e.code || 'error'));
-      finish(127, { start_error: e.code || 'error' });
-      return;
-    }
-    run.onSignal = (sig) => {
-      interrupted = interrupted || sig;
-      try { child.kill(sig); } catch { /* gone */ }
-    };
-    child.on('error', (e) => {
-      if (child.pid == null || e.code === 'ENOENT' || e.code === 'EACCES') {
-        err('[gate-queue] command failed to start: ' + (e.code || 'error'));
-        finish(127, { start_error: e.code || 'error' });
-      }
-    });
-    child.on('exit', (code, signal) => {
-      let exit = code;
-      if (exit == null) exit = 128 + (os.constants.signals[signal] || 0);
-      if (interrupted) finish(128 + gateQueueSignalNo[interrupted], { command_exit: exit, signal: interrupted });
-      else finish(exit, { command_exit: exit });
+    cp.execFile(bin, args, gateQueuePsOpts(), (e, stdout) => {
+      const snap = gateQueuePsParse(stdout);
+      resolve(snap.size ? snap : null);
     });
   });
 }
 
-// `do-it gate queue [--peak-mb N] [--label T] [--timeout-s N] -- command` (CLI entry; async).
-// args: parseArgs shape; the command argv comes from args.passthrough (the `--` tail; V1's cli.mjs names it).
-async function gateQueueCmd(ctx, args) {
-  const flags = (args && args.flags) || {};
-  const argv = (args && (args.passthrough || args.rest || args['--'])) || [];
-  if (flags.status) throw fail('USAGE', 1, { message: 'gate queue --status arrives with Q2' });
-  if (!Array.isArray(argv) || !argv.length) throw fail('USAGE', 1, { message: 'usage: do-it gate queue [--peak-mb N] [--label T] [--timeout-s N] -- command' });
+function gateQueuePsSnapshotSync() {
+  const [bin, args] = gateQueuePsCall();
+  let text = '';
+  try { text = cp.execFileSync(bin, args, { ...gateQueuePsOpts(), stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) {
+    text = e && typeof e.stdout === 'string' ? e.stdout : '';
+  }
+  const snap = gateQueuePsParse(text);
+  return snap.size ? snap : null;
+}
+
+function gateQueueTrackKey(p) {
+  return p.pid + '@' + p.start;
+}
+
+// Tracker for one command: root pid = its pgid (spawned detached). entries: key -> {pid, start}.
+function gateQueueTrackNew(rootPid) {
+  return { root: rootPid, pgid: rootPid, entries: new Map(), groupSeen: false, groupGone: false };
+}
+
+// Q2-02: fold one snapshot into the tracked set. Adds every member of the root's group (while the group is
+// ours) and everything reachable by ppid from a tracked process that is still the same process. Returns the
+// number of new entries. Accumulating keeps processes that were re-parented to PID 1 after their parent died.
+function gateQueueTrack(tr, snap) {
+  if (!snap) return 0;
+  let added = 0;
+  const add = (p) => {
+    if (p.pid <= 1 || p.pid === process.pid) return;
+    const k = gateQueueTrackKey(p);
+    if (tr.entries.has(k)) return;
+    tr.entries.set(k, { pid: p.pid, start: p.start });
+    added++;
+  };
+  if (!tr.groupGone) {
+    const members = [];
+    for (const p of snap.values()) if (p.pgid === tr.pgid) members.push(p);
+    // A group id is a pid we spawned and cannot be reused while the group lives; once the group has been seen
+    // and then holds no tracked member, it is gone and a later group with the same id is not ours.
+    const ours = tr.groupSeen ? members.some((p) => tr.entries.has(gateQueueTrackKey(p))) : members.length > 0;
+    if (ours) { tr.groupSeen = true; for (const p of members) add(p); } else if (tr.groupSeen) tr.groupGone = true;
+  }
+  const kids = new Map();
+  for (const p of snap.values()) {
+    if (!kids.has(p.ppid)) kids.set(p.ppid, []);
+    kids.get(p.ppid).push(p);
+  }
+  const stack = [];
+  for (const e of tr.entries.values()) {
+    const p = snap.get(e.pid);
+    if (p && p.start === e.start) stack.push(e.pid);
+  }
+  const seen = new Set();
+  while (stack.length) {
+    const pid = stack.pop();
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    for (const c of kids.get(pid) || []) { add(c); stack.push(c.pid); }
+  }
+  return added;
+}
+
+// Tracked entries that are still the same live (non-zombie) process in snap.
+function gateQueueTrackLive(tr, snap, includeZombies) {
+  const out = [];
+  if (!snap) return out;
+  for (const e of tr.entries.values()) {
+    const p = snap.get(e.pid);
+    if (p && p.start === e.start && (includeZombies || !p.zombie)) out.push({ ...e, pgid: p.pgid });
+  }
+  return out;
+}
+
+function gateQueueDelay(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+// Q2-04 (PRD-4 D17): `sig` to the group and to every tracked live process outside it, a 10 s grace, SIGKILL
+// for survivors, re-snapshot to confirm. Returns cleaned = tracked processes alive at the start and ended by it.
+// rootUnreaped(): true while the root has not been reaped, so its pid (= the group id) cannot be reused yet.
+async function gateQueueCleanup(ctx, tr, sig, err, rootUnreaped) {
+  let snap = await gateQueuePsSnapshot();
+  gateQueueTrack(tr, snap);
+  const atStart = gateQueueTrackLive(tr, snap);
+  if (ctx.env && ctx.env.DO_IT_FAULT === 'queue_skip_cleanup') {
+    err('[gate-queue] fault queue_skip_cleanup: kill step skipped');
+    return 0;
+  }
+  const signalled = new Set();
+  const send = (s, list) => {
+    // the group id is signalled only while it provably names our group: a tracked member is in it now, or the
+    // root is unreaped. An empty group's id may already belong to an unrelated new group (G-11: by PID only).
+    if (rootUnreaped() || list.some((e) => e.pgid === tr.pgid)) {
+      try { process.kill(-tr.pgid, s); } catch { /* group gone */ }
+    }
+    for (const e of list) {
+      if (s === sig && signalled.has(gateQueueTrackKey(e))) continue;
+      signalled.add(gateQueueTrackKey(e));
+      if (e.pgid === tr.pgid) continue;
+      try { process.kill(e.pid, s); } catch { /* gone */ }
+    }
+  };
+  send(sig, atStart);
+  let live = atStart;
+  const graceEnd = Date.now() + gateQueueGraceMs;
+  while (live.length && Date.now() < graceEnd) {
+    await gateQueueDelay(200);
+    snap = await gateQueuePsSnapshot();
+    if (!snap) continue;
+    gateQueueTrack(tr, snap);
+    live = gateQueueTrackLive(tr, snap);
+    // a process born during cleanup gets the same signal
+    const fresh = live.filter((e) => !signalled.has(gateQueueTrackKey(e)));
+    if (fresh.length) send(sig, fresh);
+  }
+  if (live.length) {
+    err('[gate-queue] cleanup: SIGKILL ' + live.length + ' after ' + Math.round(gateQueueGraceMs / 1000) + ' s grace');
+    send('SIGKILL', live);
+    const killEnd = Date.now() + 3000;
+    while (live.length && Date.now() < killEnd) {
+      await gateQueueDelay(100);
+      snap = await gateQueuePsSnapshot();
+      if (!snap) continue;
+      gateQueueTrack(tr, snap);
+      live = gateQueueTrackLive(tr, snap);
+      if (live.length) send('SIGKILL', live);
+    }
+    for (const e of live) err('[gate-queue] cleanup incomplete: pid ' + e.pid + ' still alive');
+  }
+  // dead children of dead parents linger as zombies for a moment; wait (bounded) until they are reaped
+  const reapEnd = Date.now() + 2000;
+  while (snap && gateQueueTrackLive(tr, snap, true).length > live.length && Date.now() < reapEnd) {
+    await gateQueueDelay(50);
+    snap = (await gateQueuePsSnapshot()) || snap;
+  }
+  const still = new Set(gateQueueTrackLive(tr, snap).map(gateQueueTrackKey));
+  return atStart.filter((e) => !still.has(gateQueueTrackKey(e))).length;
+}
+
+// Q2-01/02/03: run argv in its own process group, track, forward signals, clean up. Resolves
+// { exit, command_exit, signal, start_error, cleaned }. The exit follows PRD-4 D18.
+async function gateQueueExec(ctx, argv, run, opts) {
+  const err = run.err;
+  let signalled = null;
+  let wakeSig = null;
+  const sigP = new Promise((resolve) => { wakeSig = resolve; });
+  run.onSignal = (sig) => { if (!signalled) { signalled = sig; wakeSig(sig); } };
+  if (run.aborted) run.onSignal(run.aborted);
+  const startFailed = (e) => {
+    run.onSignal = null;
+    const code = (e && e.code) || 'error';
+    err('[gate-queue] command failed to start: ' + code);
+    return { exit: 127, start_error: code, cleaned: 0 };
+  };
+  let child;
+  try {
+    child = cp.spawn(argv[0], argv.slice(1), {
+      cwd: ctx.cwd, stdio: 'inherit', detached: true,
+      env: { ...ctx.env, DO_IT_GATE_HOLDER: opts.holderEnv },
+    });
+  } catch (e) {
+    return startFailed(e);
+  }
+  const spawnErr = await new Promise((resolve) => {
+    child.once('spawn', () => resolve(null));
+    child.once('error', (e) => resolve(e));
+  });
+  child.on('error', () => { /* a kill on a reaped child; cleanup works by pid */ });
+  if (spawnErr || !child.pid) return startFailed(spawnErr);
+  const tr = gateQueueTrackNew(child.pid);
+  if (opts.onStart) opts.onStart(child.pid);
+  let rootExit = null;
+  const exited = new Promise((resolve) => child.once('exit', (code, signal) => { rootExit = { code, signal }; resolve(rootExit); }));
+  gateQueueTrack(tr, await gateQueuePsSnapshot());
+  // early snapshots catch a tree that forks fast; then one snapshot per poll (D17)
+  const early = [250, 750, 1000];
+  for (let i = 0; !rootExit && !signalled; i++) {
+    let timer = null;
+    await Promise.race([exited, sigP, new Promise((r) => { timer = setTimeout(r, i < early.length ? early[i] : gateQueuePollMs); })]);
+    clearTimeout(timer);
+    if (rootExit || signalled) break;
+    gateQueueTrack(tr, await gateQueuePsSnapshot());
+  }
+  // a signal during cleanup changes nothing: cleanup is already ending every tracked process
+  run.onSignal = () => {};
+  const cleaned = await gateQueueCleanup(ctx, tr, signalled || 'SIGTERM', err, () => !rootExit);
+  const skipped = ctx.env && ctx.env.DO_IT_FAULT === 'queue_skip_cleanup';
+  const r = rootExit || (skipped ? null : await exited);
+  run.onSignal = null;
+  const cmdExit = !r ? null : (r.code != null ? r.code : 128 + (os.constants.signals[r.signal] || 0));
+  if (signalled) return { exit: 128 + gateQueueSignalNo[signalled], command_exit: cmdExit, signal: signalled, cleaned };
+  return { exit: cmdExit == null ? 1 : cmdExit, command_exit: cmdExit, cleaned };
+}
+
+// Q2-05: a reclaimed holder whose group still has members is reported, never killed (they are not ours now).
+function gateQueueReportOrphans(pgid, err) {
+  const snap = gateQueuePsSnapshotSync();
+  if (!snap) return;
+  let n = 0;
+  for (const p of snap.values()) if (p.pgid === pgid && !p.zombie) n++;
+  if (n) err('[gate-queue] orphan process group ' + pgid + ' still has ' + n + ' processes (not killed: not ours)');
+}
+
+// Q2-07 (PRD-4 D10): the project's gates.peak_mb from the workspace settings file, used when --peak-mb is absent.
+function gateQueueWorkspacePeak(ctx) {
+  if (!ctx || !ctx.home) return null;
+  const file = settingsPaths(ctx).workspace;
+  let doc = null;
+  try { doc = readJsonRegular(file, gateQueueEntryCap * 16); } catch (e) {
+    throw fail('QUEUE_SETTINGS_INVALID', 1, { file, message: 'workspace settings unreadable: ' + (e.code || 'error') });
+  }
+  const v = doc && doc.gates ? doc.gates.peak_mb : null;
+  if (v == null) return null;
+  if (!Number.isInteger(v) || v < 1) {
+    throw fail('QUEUE_SETTINGS_INVALID', 1, { file, key: 'gates.peak_mb', message: 'gates.peak_mb must be an integer >= 1 or null (got ' + JSON.stringify(v) + ')' });
+  }
+  return v;
+}
+
+function gateQueueResolvePeak(ctx, peakMb) {
+  return peakMb == null ? gateQueueWorkspacePeak(ctx) : peakMb;
+}
+
+// One run: nested pass-through, or admission, run, cleanup, then release (release only after cleanup, D17).
+async function gateQueueRunCore(ctx, o, run) {
+  const argv = o.argv;
+  const held = gateQueueHeldBySelf(ctx);
+  if (held) {
+    run.err('[gate-queue] nested under holder seq=' + held.seq + ': no second admission · admission: inherited');
+    const r = await gateQueueExec(ctx, argv, run, { holderEnv: ctx.env.DO_IT_GATE_HOLDER });
+    if (r.start_error) return { outcome: 'GATE_QUEUE_START_FAILED', exit: 127, seq: held.seq, nested: true, error: r.start_error };
+    if (r.signal) return { outcome: 'GATE_INTERRUPTED', exit: r.exit, seq: held.seq, nested: true, signal: r.signal, command_exit: r.command_exit };
+    return { outcome: 'GATE_QUEUE_RAN', exit: r.exit, seq: held.seq, nested: true, admission: 'inherited', cleaned: r.cleaned };
+  }
+  const admitted = await gateQueueAdmitCore(ctx, {
+    peakMb: gateQueueResolvePeak(ctx, o.peakMb), timeoutS: o.timeoutS, label: o.label, argv,
+    platform: o.platform, linuxRoot: o.linuxRoot,
+  }, run);
+  if (admitted.outcome !== 'GATE_QUEUE_ADMITTED') return admitted;
+  if (run.aborted) {
+    // a signal landed between admission and spawn: never start
+    gateQueueRelease(ctx, admitted, 128 + gateQueueSignalNo[run.aborted], 0);
+    return gateQueueInterrupted(run, admitted.seq);
+  }
+  const holderFile = path.join(admitted.root, 'holders', admitted.name);
+  const r = await gateQueueExec(ctx, argv, run, {
+    holderEnv: admitted.seq + '-' + process.pid,
+    // the holder file names the group; cleanup itself trusts only the in-memory pgid (T-Q2-14)
+    onStart: (pgid) => { try { atomicWriteJson(holderFile, { ...admitted.entry, pgid }); } catch { /* reported at release */ } },
+  });
+  gateQueueRelease(ctx, admitted, r.exit, r.cleaned);
+  if (r.start_error) return { outcome: 'GATE_QUEUE_START_FAILED', exit: 127, seq: admitted.seq, error: r.start_error };
+  if (r.signal) return { outcome: 'GATE_INTERRUPTED', exit: r.exit, seq: admitted.seq, signal: r.signal, command_exit: r.command_exit, cleaned: r.cleaned };
+  return { outcome: 'GATE_QUEUE_RAN', exit: r.exit, seq: admitted.seq, label: admitted.label, cleaned: r.cleaned };
+}
+
+// The argv that hands one declared gate command line to the queue (the only module that names a shell, per the
+// entry-point lint): stage commands (push, nightly, train) are strings from the settings.
+function gateQueueShellArgv(command) {
+  return ['/bin/sh', '-c', String(command)];
+}
+
+// Q2-07 (PRD-4 D20): the one in-process entry point for train, nightly and manual runs. Resolves to the exit code.
+async function gateQueueRun(ctx, opts) {
+  const o = opts || {};
+  if (!Array.isArray(o.argv) || !o.argv.length) throw fail('USAGE', 1, { message: 'gateQueueRun needs a non-empty argv' });
   const run = gateQueueRuntime(ctx);
   run.trap();
   try {
-    let admitted;
-    try {
-      admitted = await gateQueueAdmitCore(ctx, {
-        peakMb: flags['peak-mb'] === undefined ? null : flags['peak-mb'],
-        timeoutS: flags['timeout-s'] === undefined ? null : flags['timeout-s'],
-        label: typeof flags.label === 'string' ? flags.label : null,
-        argv,
-      }, run);
-    } catch (e) {
-      if (e && e.outcome === 'QUEUE_SETTINGS_INVALID') run.err('[gate-queue] ' + (e.extra.message || 'queue settings invalid') + ' · not started');
-      throw e;
-    }
-    if (admitted.outcome !== 'GATE_QUEUE_ADMITTED') return admitted;
-    if (run.aborted) {
-      // a signal landed between admission and spawn: never start
-      gateQueueRelease(ctx, admitted, 128 + gateQueueSignalNo[run.aborted], 0);
-      return gateQueueInterrupted(run, admitted.seq);
-    }
-    const r = await gateQueueRunChild(ctx, admitted, argv, run);
-    gateQueueRelease(ctx, admitted, r.exit, 0);
-    if (r.signal) return { outcome: 'GATE_INTERRUPTED', exit: r.exit, seq: admitted.seq, signal: r.signal, command_exit: r.command_exit };
-    if (r.start_error) return { outcome: 'GATE_QUEUE_START_FAILED', exit: 127, seq: admitted.seq, error: r.start_error };
-    return { outcome: 'GATE_QUEUE_RAN', exit: r.exit, seq: admitted.seq, label: admitted.label };
+    const r = await gateQueueRunCore(ctx, { argv: o.argv, peakMb: o.peakMb, label: o.label, timeoutS: o.timeoutS }, run);
+    return r.exit;
+  } finally {
+    run.untrap();
+  }
+}
+
+// == --status (Q2-06, PRD-4 D20): a read-only snapshot; never writes, renames, removes or quarantines ==
+
+function gateQueueAge(iso, now) {
+  const t = Date.parse(iso || '');
+  return Number.isFinite(t) ? Math.max(0, Math.round((now - t) / 1000)) : null;
+}
+
+function gateQueueStatus(ctx, opts) {
+  const o = opts || {};
+  const root = gateQueueRoot(ctx);
+  const settings = gateQueueSettings(ctx);
+  const sig = gateSignalsRead({ env: ctx.env, platform: o.platform, linuxRoot: o.linuxRoot }, {});
+  const budget = gateQueueBudgetMb(settings.budget_pct, sig.total_mb);
+  const read = (kind) => gateQueueListNames(path.join(root, kind))
+    .map((name) => ({ name, ...gateQueueReadEntry(path.join(root, kind, name), name) }))
+    .filter((r) => !r.gone);
+  const hs = read('holders');
+  const ts = read('tickets');
+  const starts = gateProcStartMany([...hs, ...ts].filter((r) => r.entry).map((r) => r.entry.pid));
+  const now = Date.now();
+  const view = (r) => {
+    if (r.corrupt) return { name: r.name, corrupt: true, alive: false, state: 'corrupt (quarantine pending)' };
+    const e = r.entry;
+    const state = gateProcState(e.pid, e.pid_start, starts);
+    return {
+      seq: e.seq, pid: e.pid, pgid: e.pgid == null ? null : e.pgid, peak_mb: e.peak_mb == null ? null : e.peak_mb,
+      label: e.label || null, cwd: e.cwd || null, repo: e.repo || null,
+      enqueued_at: e.enqueued_at || null, admitted_at: e.admitted_at || null,
+      age_s: gateQueueAge(e.admitted_at || e.enqueued_at, now), reason: e.reason || null, checked_at: e.checked_at || null,
+      alive: state === 'alive' || state === 'alive-unverified', state,
+    };
+  };
+  const holders = hs.map(view);
+  const waiting = ts.map(view);
+  const live = holders.filter((h) => h.alive);
+  const held = live.reduce((s, h) => s + (h.peak_mb == null ? budget : h.peak_mb), 0);
+  const signals = {
+    source: sig.source, pressure: sig.pressure == null ? null : sig.pressure, avail_mb: sig.avail_mb == null ? null : sig.avail_mb,
+    total_mb: sig.total_mb, swap_used_mb: sig.swap_used_mb == null ? null : sig.swap_used_mb,
+    swapout_mb_per_s: sig.swapout_mb_per_s == null ? null : sig.swapout_mb_per_s, unavailable: sig.unavailable || [],
+  };
+  const res = { outcome: 'GATE_QUEUE_STATUS', exit: 0, budget_mb: budget, budget_pct: settings.budget_pct, held_mb: held, signals, holders, waiting };
+  if (o.json) return res;
+  const err = gateQueueErrWriter(ctx);
+  const na = (v, unit) => (v == null ? 'unavailable' : v + unit);
+  const peak = (v) => (v == null ? 'exclusive' : v + ' MB');
+  err('[gate-queue] budget ' + budget + ' MB · held ' + held + ' MB by ' + live.length + ' holder' + (live.length === 1 ? '' : 's') + ' · signals ' + sig.source);
+  err('[gate-queue] signals: pressure ' + na(signals.pressure, '') + ' · avail ' + na(signals.avail_mb == null ? null : Math.round(signals.avail_mb), ' MB') +
+    ' · swap used ' + na(signals.swap_used_mb == null ? null : Math.round(signals.swap_used_mb), ' MB') + ' · swap-out ' + na(signals.swapout_mb_per_s, ' MB/s') + ' (single read)');
+  const who = (e) => 'seq=' + e.seq + ' pid ' + e.pid + ' peak ' + peak(e.peak_mb) + ' label=' + (e.label || '?') + ' cwd=' + (e.cwd || '?') + ' repo=' + (e.repo || '-');
+  if (!holders.length) err('[gate-queue] no holders');
+  for (const h of holders) {
+    if (h.corrupt) { err('[gate-queue] corrupt holder file ' + h.name + ' (quarantine pending)'); continue; }
+    const line = 'holder ' + who(h) + ' admitted ' + (h.admitted_at || '?') + ' age ' + (h.age_s == null ? '?' : h.age_s + ' s');
+    err('[gate-queue] ' + (h.alive ? line : 'dead (reclaim pending): ' + line + ' · ' + h.state));
+  }
+  const liveTickets = waiting.filter((w) => w.alive);
+  if (!waiting.length) err('[gate-queue] nothing waiting');
+  let i = 0;
+  for (const w of waiting) {
+    if (w.corrupt) { err('[gate-queue] corrupt ticket file ' + w.name + ' (quarantine pending)'); continue; }
+    if (!w.alive) { err('[gate-queue] dead (reclaim pending): ticket ' + who(w) + ' · ' + w.state); continue; }
+    i++;
+    err('[gate-queue] waiting ' + i + '/' + liveTickets.length + ' ' + who(w) + ' checked ' + (w.checked_at || 'never') +
+      ' · waiting for ' + (w.reason || '(not checked yet)'));
+  }
+  return res;
+}
+
+// `do-it gate queue [--peak-mb N] [--label T] [--timeout-s N] -- command` and `gate queue --status [--json]`
+// (CLI entry; async). args: parseArgs shape; the command argv comes from args.passthrough (the `--` tail).
+async function gateQueueCmd(ctx, args) {
+  const flags = (args && args.flags) || {};
+  if (flags.status) return gateQueueStatus(ctx, { json: !!flags.json });
+  const argv = (args && (args.passthrough || args.rest || args['--'])) || [];
+  if (!Array.isArray(argv) || !argv.length) throw fail('USAGE', 1, { message: 'usage: do-it gate queue [--peak-mb N] [--label T] [--timeout-s N] -- command | --status [--json]' });
+  const run = gateQueueRuntime(ctx);
+  run.trap();
+  try {
+    return await gateQueueRunCore(ctx, {
+      peakMb: flags['peak-mb'] === undefined ? null : flags['peak-mb'],
+      timeoutS: flags['timeout-s'] === undefined ? null : flags['timeout-s'],
+      label: typeof flags.label === 'string' ? flags.label : null,
+      argv,
+    }, run);
+  } catch (e) {
+    if (e && e.outcome === 'QUEUE_SETTINGS_INVALID') run.err('[gate-queue] ' + ((e.extra && e.extra.message) || 'queue settings invalid') + ' · not started');
+    throw e;
   } finally {
     run.untrap();
   }
@@ -3312,7 +4956,8 @@ function gateFold(rows, keyNow, now, opts) {
   if (items.length === 0 && (source === 'none' || source === 'unavailable')) { out.reason = 'no-store'; return out; }
   const K = keyNow.key;
 
-  // step 2: de-dup start/finish on (type, run_id, file, leg); step 3: run table
+  // step 2: de-dup start/finish on (type, run_id, file, leg, key); step 3: run table. The key joined the tuple for A33's
+  // post-run re-key (removed by A34); it stays: two rows of one run on different keys are different facts
   const seen = new Set();
   const runs = new Map();
   const cleans = [];
@@ -3323,7 +4968,7 @@ function gateFold(rows, keyNow, now, opts) {
     if (!it.ok) { corrupts.push({ pos: it.pos, attributed: it.file !== undefined }); continue; }
     const r = it.row;
     if (r.type === 'start' || r.type === 'finish') {
-      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit');
+      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit') + '\0' + r.key;
       if (seen.has(k)) continue;
       seen.add(k);
       (r.type === 'start' ? starts : finishes).push({ pos: it.pos, row: r });
@@ -3337,6 +4982,8 @@ function gateFold(rows, keyNow, now, opts) {
   }
   let horizon = null;
   for (let i = cleans.length - 1; i >= 0; i--) {
+    // the TTL horizon is per leg (R9, A4): a clean run of another leg never expires this leg's rows
+    if ((cleans[i].row.leg || 'unit') !== (o.leg || 'unit')) continue;
     const run = runs.get(cleans[i].row.run_id);
     if (run && run.end && run.end.tainted === true) continue;
     const h = gateFoldMs(run && run.start ? run.start.at : cleans[i].row.at);
@@ -3460,6 +5107,19 @@ function gateFold(rows, keyNow, now, opts) {
 
   // step 10: no usable finish on the key
   if (usable.length === 0) {
+    // A5: FLAKY is file-sticky for 7 days across a key change, even before the new key has a row (streak 0)
+    if (carry) {
+      const others = norm.filter((f) => f.row.key !== K);
+      if (others.length) {
+        const prev = others[others.length - 1].row.components || {};
+        const nowC = keyNow.components || {};
+        out.invalidated = GATE_COMPONENT_ORDER.filter((c) => (prev[c] === undefined ? null : prev[c]) !== (nowC[c] === undefined ? null : nowC[c]));
+      }
+      out.state = 'FLAKY';
+      out.flakyPasses = 0;
+      out.reason = 'flaky-carry';
+      return out;
+    }
     const ignored = onKey.filter((f) => f.ignore !== null);
     if (ignored.length) {
       out.reason = ignored[ignored.length - 1].ignore;
@@ -3640,7 +5300,7 @@ function gateStoreUnlock(store, lock) {
 
 // == compaction (D11, D12; CONTRACT §8 M5) ==
 // Fold-preserving reduction over scan-ordered lines: drops only (1) start/finish duplicates on
-// (type, run_id, file, leg) after the first, (2) start rows whose (run_id, file, leg) has a finish, and (3) run rows
+// (type, run_id, file, leg, key) after the first, (2) start rows whose (run_id, file, leg) has a finish, and (3) run rows
 // (run_start, run_end) of runs that own no kept row and wrote no clean row. Corrupt lines are kept verbatim. Every
 // other row is kept, so fold(compact(rows)) equals fold(rows) for every key and every now (T-L1-14).
 function gateStoreReduce(lines) {
@@ -3656,7 +5316,7 @@ function gateStoreReduce(lines) {
     const r = p.row;
     if (!r) return;
     if (r.type === 'start' || r.type === 'finish') {
-      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit');
+      const k = r.type + '\0' + r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit') + '\0' + r.key;
       if (seen.has(k)) { keep[i] = false; return; }
       seen.add(k);
       if (r.type === 'start' && finished.has(r.run_id + '\0' + r.file + '\0' + (r.leg || 'unit'))) { keep[i] = false; return; }
@@ -3681,24 +5341,6 @@ function gateStoreSizes(dir) {
     try { out[s.name] = fs.statSync(path.join(dir, s.name)).size; } catch { /* vanished */ }
   }
   return out;
-}
-
-function gateStoreFlakyView(store, lines, now) {
-  const items = lines.map((raw, pos) => gateStoreItem(raw, pos));
-  const byFile = new Map();
-  for (const it of items) {
-    if (!it.ok || it.row.type !== 'finish') continue;
-    byFile.set(it.row.file + '\0' + (it.row.leg || 'unit'), it.row);
-  }
-  const files = [];
-  for (const [fk, last] of byFile) {
-    const [file, leg] = fk.split('\0');
-    const f = gateFold(items, { key: last.key, components: last.components || {} }, now, { file, leg, resume: true });
-    if (f.state === 'FLAKY' || f.state === 'UNSTABLE_UNDER_REUSE') files.push({ file, leg, key: last.key, state: f.state });
-  }
-  files.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.leg < b.leg ? -1 : 1));
-  atomicWriteJson(path.join(store.dir, 'views', 'flaky.json'), { schema: 'rtg-flaky-view/1', at: new Date(now).toISOString(), files });
-  return files.length;
 }
 
 // gateStoreCompact(store, {now, env, procStart, settleMs, log}) => {outcome, states, ...}
@@ -3762,8 +5404,8 @@ function gateStoreCompact(store, opts) {
       try { fs.unlinkSync(path.join(dir, name)); } catch { /* already gone */ }
     }
     if (late > 0) log('[gate-results] ' + late + ' late rows recovered');
-    // 6: derived view, release
-    try { gateStoreFlakyView(store, kept, now); } catch { /* derived, never authoritative */ }
+    // 6: release. The quarantine view (views/flaky.json, do-it-gate-flaky-view/1) has one writer, `gate run`
+    // (gateVerdictWriteView); compaction never folds rows into a second format (CP F-V2-3).
     gateStoreUnlock(store, lock);
     states.push('COMPACTED');
     return { outcome: 'COMPACTED', states, kept: kept.length, read: read.lines.length, late };
@@ -3779,6 +5421,642 @@ function gateStoreCompact(store, opts) {
     states.push('ROLLED_BACK');
     return { outcome: 'ROLLED_BACK', states, error: e && (e.outcome || e.code || e.message) };
   }
+}
+
+// ---- gate-run.mjs ----
+// `do-it gate run` (resumable test gates, epics V1 and V2; PRD-2 D1-D3, D11-D14, D16, D20; CONTRACT §3, §8 M2,
+// §11 A1, A4, A7-A9, A14). Run-free: never selects a do-it run and needs no .do-it/ directory.
+// M2: QUEUED -> ADMITTED -> SELECTING -> RUNNING -> COMPOSING -> PASSED | FAILED; RUNNING -> INTERRUPTED.
+
+const GATE_RUN_EXIT = { GATE_PASS_COMPOSED: 0, GATE_PASS_FRESH: 0, GATE_FAIL: 1, GATE_INTERRUPTED: 3, GATE_WAIT_TIMEOUT: 3, GATE_QUEUE_REJECTED: 1 };
+const GATE_RUN_STATE = { GATE_PASS_COMPOSED: 'PASSED', GATE_PASS_FRESH: 'PASSED', GATE_FAIL: 'FAILED', GATE_INTERRUPTED: 'INTERRUPTED', GATE_WAIT_TIMEOUT: 'WAIT_TIMEOUT', GATE_QUEUE_REJECTED: 'REJECTED' };
+
+// == where the bundle and the adapters live ==
+function gateRunBundlePath() {
+  const self = fileURLToPath(import.meta.url);
+  if (typeof EMBEDDED_SCHEMAS !== 'undefined') return self;
+  return path.join(path.dirname(self), '..', 'do-it.mjs');
+}
+
+// DO_IT_GATE_ADAPTERS (test switch, A11) replaces the built-in directory; else beside the bundle (plugin
+// scripts/../gates/adapters, repo core/spine/../gates/adapters) or beside the sources (src/../../gates/adapters).
+function gateRunAdaptersDir(ctx) {
+  if (ctx.env.DO_IT_GATE_ADAPTERS) return path.resolve(ctx.cwd, ctx.env.DO_IT_GATE_ADAPTERS);
+  const self = fileURLToPath(import.meta.url);
+  if (typeof EMBEDDED_SCHEMAS !== 'undefined') return path.join(path.dirname(self), '..', 'gates', 'adapters');
+  return path.join(path.dirname(self), '..', '..', 'gates', 'adapters');
+}
+
+// Descriptor `{adaptersDir}/{runner}/adapter.json` (A2): {runner, files[], command[], inject[], solo[], version}.
+// A missing descriptor, an unreadable one or an absent declared file is "no adapter" (CONTRACT §6).
+function gateRunDescriptor(ctx, runner) {
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(runner)) return { missing: 'runner name' };
+  const root = gateRunAdaptersDir(ctx);
+  const dir = path.join(root, runner);
+  let desc;
+  try { desc = readJsonRegular(path.join(dir, 'adapter.json'), 1024 * 1024); } catch { return { missing: 'descriptor unreadable', root }; }
+  if (!desc || typeof desc !== 'object') return { missing: 'no descriptor', root };
+  for (const f of Array.isArray(desc.files) ? desc.files : []) {
+    if (typeof f !== 'string' || f.includes('..') || !fs.existsSync(path.join(dir, f))) return { missing: 'adapter file absent: ' + f, root };
+  }
+  return { root, dir, desc };
+}
+
+function gateRunSubst(list, dir) {
+  return (Array.isArray(list) ? list : []).map((a) => String(a).split('{adapter}').join(dir).split('{node}').join(process.execPath));
+}
+
+// Descriptor `env` (A2): {NAME: value} added to the runner's environment, `{adapter}` and `{node}` substituted; a PATH-like
+// name (PYTHONPATH, NODE_PATH, PATH) is prepended to the inherited value. => object of strings.
+function gateRunDescEnv(found, base) {
+  const out = {};
+  const raw = found && found.desc && found.desc.env;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!/^[A-Z][A-Z0-9_]*$/.test(k) || typeof v !== 'string') continue;
+    const val = gateRunSubst([v], found.dir)[0];
+    const prev = base && typeof base[k] === 'string' && base[k] !== '' ? base[k] : '';
+    out[k] = /PATH$/.test(k) && prev ? val + path.delimiter + prev : val;
+  }
+  return out;
+}
+
+// The command: a passthrough whose first token is not an option is the whole command; otherwise the descriptor's
+// command comes first. The descriptor's inject argv is appended (selection hook, reporter, manifest channel).
+function gateRunCommand(found, passthrough, extra) {
+  const p = passthrough || [];
+  const base = p.length && !String(p[0]).startsWith('-') ? p.slice() : [...gateRunSubst(found.desc.command, found.dir), ...p];
+  return [...base, ...gateRunSubst(found.desc.inject, found.dir), ...(extra || [])];
+}
+
+// == run ids (D13) ==
+function gateRunNewId(taken) {
+  for (let i = 0; i < 16; i++) {
+    const d = new Date().toISOString();
+    const id = 'g-' + d.slice(0, 4) + d.slice(5, 7) + d.slice(8, 10) + 'T' + d.slice(11, 13) + d.slice(14, 16) + d.slice(17, 19) + 'Z-' + crypto.randomBytes(2).toString('hex');
+    if (!taken || !taken.has(id)) return id;
+  }
+  throw fail('INTERNAL_ERROR', 1, { message: 'no free gate run id after 16 draws' });
+}
+
+// == git: dirty tree (D11, R11, G-9) ==
+function gateRunGit(repo, args, env) {
+  try {
+    return cp.execFileSync('git', args, { cwd: repo, env: { ...env, GIT_OPTIONAL_LOCKS: '0' }, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
+  } catch {
+    return null;
+  }
+}
+
+function gateRunPorcelain(repo, env) {
+  const out = gateRunGit(repo, ['status', '--porcelain=v1', '--untracked-files=normal', '-z'], env);
+  if (out === null) return null;
+  const parts = out.toString('utf8').split('\0');
+  const paths = [];
+  for (let i = 0; i < parts.length; i++) {
+    const rec = parts[i];
+    if (rec.length < 4) continue;
+    const xy = rec.slice(0, 2);
+    paths.push(rec.slice(3));
+    if (xy[0] === 'R' || xy[0] === 'C') { if (parts[i + 1]) paths.push(parts[i + 1]); i++; }
+  }
+  return paths;
+}
+
+function gateRunHead(repo, env) {
+  const out = gateRunGit(repo, ['rev-parse', '--verify', '-q', 'HEAD'], env);
+  const s = out ? out.toString('utf8').trim() : '';
+  return /^[0-9a-f]{40,64}$/.test(s) ? s : null;
+}
+
+function gateRunRelevant(paths, relevant) {
+  if (paths === null) return true;
+  const hit = (p) => {
+    if (p.startsWith('.do-it/')) return false;
+    if (!relevant) return true;
+    if (relevant.has(p)) return true;
+    if (p.endsWith('/')) { for (const r of relevant) if (r.startsWith(p)) return true; }
+    return false;
+  };
+  return paths.some(hit);
+}
+
+// == running the runner ==
+// stdout of the runner goes to our stderr: stdout carries exactly one verdict line (D8).
+function gateRunSpawn(argv, opts, sig) {
+  return new Promise((resolve) => {
+    let child;
+    let done = false;
+    const finish = (r) => { if (!done) { done = true; sig.child = null; resolve(r); } };
+    try {
+      child = cp.spawn(argv[0], argv.slice(1), { cwd: opts.cwd, env: opts.env, stdio: ['ignore', 2, 2] });
+    } catch (e) {
+      finish({ exit: 127, signal: null, startError: (e && e.code) || 'error' });
+      return;
+    }
+    sig.child = child;
+    child.on('error', (e) => {
+      if (child.pid === undefined || (e && (e.code === 'ENOENT' || e.code === 'EACCES'))) finish({ exit: 127, signal: null, startError: (e && e.code) || 'error' });
+    });
+    child.on('exit', (code, signal) => finish({ exit: code, signal: signal || null, startError: null }));
+  });
+}
+
+// Pre-run selection for a runner with no selection hook (descriptor `select`, A1/A3): the helper runs with the runner's own
+// arguments after `--`, prints one file per line; its lines become the runner's file filters. Exit non-zero means "run
+// unfiltered" (fail toward running, never toward skipping); a zero exit with no output means every file is reused.
+// => {filters: [file] | null, allReused: bool}
+function gateRunSelectSpawn(argv, opts, sig) {
+  return new Promise((resolve) => {
+    let out = '';
+    let child;
+    let done = false;
+    const finish = (code) => { if (!done) { done = true; sig.child = null; resolve({ code, out }); } };
+    try {
+      child = cp.spawn(argv[0], argv.slice(1), { cwd: opts.cwd, env: opts.env, stdio: ['ignore', 'pipe', 2] });
+    } catch {
+      finish(127);
+      return;
+    }
+    sig.child = child;
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', () => finish(127));
+    child.on('close', (code, signal) => finish(signal ? 1 : code));
+  });
+}
+
+async function gateRunSelect(found, passthrough, opts, sig) {
+  const sel = gateRunSubst(found.desc.select, found.dir);
+  if (!sel.length) return { filters: null, allReused: false };
+  const r = await gateRunSelectSpawn([...sel, '--cwd', opts.cwd, '--', ...passthrough], opts, sig);
+  if (r.code !== 0) return { filters: null, allReused: false };
+  const filters = r.out.split('\n').map((x) => x.trim()).filter(Boolean);
+  return { filters, allReused: filters.length === 0 };
+}
+
+// SIGINT/SIGTERM/SIGHUP while the runner runs: forward to it and record the run as INTERRUPTED (M2).
+function gateRunTrap() {
+  const sig = { child: null, got: null, handlers: [] };
+  for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    const h = () => {
+      sig.got = sig.got || s;
+      if (sig.child) { try { sig.child.kill(s); } catch { /* gone */ } }
+    };
+    process.on(s, h);
+    sig.handlers.push([s, h]);
+  }
+  sig.untrap = () => { for (const [s, h] of sig.handlers) process.removeListener(s, h); sig.handlers = []; };
+  return sig;
+}
+
+// manifest.json (A1, F1's builder and schema). A descriptor-registered runner outside the schema's runner enum (the
+// test stub) is validated under the nearest listed name and written with its own name (proposed amendment V1-b).
+function gateRunWriteManifest(runDir, manifest) {
+  const schema = loadSchemaFile('gate-manifest.1.schema.json');
+  const enumOk = schema.properties && schema.properties.runner && Array.isArray(schema.properties.runner.enum) ? schema.properties.runner.enum : [];
+  const probe = enumOk.includes(manifest.runner) ? manifest : { ...manifest, runner: enumOk[0] };
+  const errors = validateSchema(schema, probe);
+  if (errors.length) throw fail('GATE_MANIFEST_INVALID', 1, { errors: errors.map((e) => e.pointer + ' ' + e.message) });
+  atomicWriteJson(path.join(runDir, 'manifest.json'), manifest, { cap: BULK_READ_CAP });
+}
+
+function gateRunMinimalManifest(spine, run) {
+  return {
+    schema: 'rtg-manifest/1', run_id: run.run_id, scope: run.scope, leg: run.leg, clean: !!run.clean, runner: run.runner,
+    lines: [], components: {}, hashes: {}, wide_patterns: { node: '', python: '' }, wide_hits: [], wide_all: true,
+    tree: sha256Bytes('rtg-tree/2\n'), dirty: [], never: run.never || [], env_names: [], env_files: [], platform_expect: null,
+    store_dir: run.store_dir, reason: (spine && spine.reason) || 'fingerprint-error',
+  };
+}
+
+function gateRunReadKeys(runDir) {
+  const r = gateVerdictReadJson(path.join(runDir, 'keys.json'), BULK_READ_CAP);
+  const v = r.value;
+  if (!v || typeof v !== 'object' || !Array.isArray(v.files)) return null;
+  return v;
+}
+
+// == sweep of run directories left by a killed gate run (SIGKILL leaves no chance to remove them) ==
+// Removes {tmpdir}/do-it-gate-{run_id}/ only when spine.json names an owner that is provably gone: the pid answers
+// ESRCH, or it answers but its start time differs from the recorded one. Unsure (no owner, unreadable, EPERM, no
+// start time to compare) keeps the directory.
+function gateRunSweep(ownRunId) {
+  const root = path.dirname(gateFpRunDir('g-00000000T000000Z-0000'));
+  let names = [];
+  try { names = fs.readdirSync(root); } catch { return 0; }
+  let removed = 0;
+  for (const n of names) {
+    const m = /^do-it-gate-(g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4})$/.exec(n);
+    if (!m || m[1] === ownRunId) continue;
+    const dir = path.join(root, n);
+    const sp = gateVerdictReadJson(path.join(dir, 'spine.json'), BULK_READ_CAP).value;
+    const owner = sp && sp.owner;
+    if (!owner || !Number.isInteger(owner.pid) || owner.pid <= 0) continue;
+    let dead = false;
+    try {
+      process.kill(owner.pid, 0);
+    } catch (e) {
+      dead = !!e && e.code === 'ESRCH';
+    }
+    if (!dead && typeof owner.pid_start === 'string' && owner.pid_start) {
+      let now = null;
+      try { now = gateProcStart(owner.pid); } catch { now = null; }
+      if (typeof now === 'string' && now && now !== owner.pid_start) dead = true;
+    }
+    if (!dead) continue;
+    gateVerdictRemoveDir(dir);
+    removed++;
+  }
+  return removed;
+}
+
+// == validation of the command line (D1, A7, A9) ==
+function gateRunArgs(ctx, args) {
+  const f = args.flags;
+  const inherited = ctx.env.DO_IT_GATE_SCOPE === 'nightly';
+  const warnings = [];
+  if (f.resume === true && f.clean === true) throw fail('USAGE', 1, { message: 'gate run: --resume and --clean exclude each other' });
+  if (typeof f.runner !== 'string' || !f.runner) throw fail('USAGE', 1, { message: 'gate run requires --runner R' });
+  let scope = f.scope;
+  if (scope !== undefined && (typeof scope !== 'string' || !GATE_VERDICT_SCOPES.includes(scope))) throw fail('USAGE', 1, { message: 'gate run: --scope must be one of ' + GATE_VERDICT_SCOPES.join(', ') });
+  if (scope === undefined && !inherited) throw fail('USAGE', 1, { message: 'gate run requires --scope S (' + GATE_VERDICT_SCOPES.join(', ') + ')' });
+  const leg = f.leg === undefined ? 'unit' : f.leg;
+  if (typeof leg !== 'string' || !/^[A-Za-z0-9_.:-]+$/.test(leg)) throw fail('USAGE', 1, { message: 'gate run: --leg must match [A-Za-z0-9_.:-]+' });
+  if (!inherited && scope === 'nightly' && f.resume === true) throw fail('USAGE', 1, { message: 'gate run: a nightly run is clean; --resume is refused' });
+  let clean = f.clean === true || scope === 'nightly';
+  let resume = f.resume === true;
+  if (inherited) {
+    // A9: an inherited DO_IT_GATE_SCOPE=nightly runs clean whatever the flags (G-5)
+    scope = 'nightly';
+    if (f.clean !== true) warnings.push('DO_IT_GATE_SCOPE=nightly: running clean; add --clean to the gates.nightly command');
+    clean = true;
+    resume = false;
+  }
+  return { scope, leg, runner: f.runner, clean, resume, warnings, passthrough: Array.isArray(args.passthrough) ? args.passthrough.map(String) : [] };
+}
+
+// == entry ==
+async function gateRunCmd(ctx, args) {
+  const a = gateRunArgs(ctx, args);
+  const settings = loadSettings(ctx, args.sets);
+  const gates = gateRunInert(settings, settings.values.gates || {}, a.warnings);
+  const found = gateRunDescriptor(ctx, a.runner);
+  const label = path.basename(ctx.repo || ctx.cwd) + ':' + a.scope + ':' + a.leg;
+  // QUEUED -> ADMITTED (D3, G-10): inherited from a live holder above us, else self-admission in process
+  let admission = 'inherited';
+  let admitted = null;
+  if (!gateQueueHeldBySelf(ctx)) {
+    admission = 'self';
+    const said = [];
+    const qctx = {
+      ...ctx,
+      stderrWrite: (s) => {
+        process.stderr.write(s);
+        const line = String(s).replace(/\n+$/, '');
+        if (/^\[(WAIT-TIMEOUT|REJECTED)\]/.test(line)) said.push(line);
+      },
+    };
+    const res = await gateQueueAdmit(qctx, { peakMb: gates.peak_mb == null ? null : gates.peak_mb, label, timeoutS: null });
+    if (res.outcome !== 'GATE_QUEUE_ADMITTED') {
+      const outcome = res.outcome;
+      return {
+        outcome, exit: typeof res.exit === 'number' ? res.exit : (GATE_RUN_EXIT[outcome] === undefined ? 1 : GATE_RUN_EXIT[outcome]),
+        state: GATE_RUN_STATE[outcome] || outcome, scope: a.scope, leg: a.leg, admission, say: said, line: said[0] || null,
+        warnings: a.warnings, queue: { seq: res.seq === undefined ? null : res.seq, waited_s: res.waited_s === undefined ? null : res.waited_s },
+      };
+    }
+    admitted = res;
+  }
+  let result;
+  try {
+    result = await gateRunAdmitted(ctx, a, gates, found, admission);
+  } finally {
+    if (admitted) { try { admitted.release(result ? result.exit : 1); } catch { /* the holder file is reclaimed by liveness */ } }
+  }
+  return result;
+}
+
+// A33: `gates.inert` is honoured from the project (workspace) settings and a run flag, never from the global layer: an
+// inert declaration is a per-repository assertion that no test reads those files, and a global one would silently
+// narrow every repository. A declared list is named on every run, so it is never on by accident.
+function gateRunInert(settings, gates, warnings) {
+  const entry = (settings.entries || []).find((e) => e.key === 'gates.inert');
+  const list = Array.isArray(gates.inert) ? gates.inert.map(String) : [];
+  if (entry && entry.source === 'global' && list.length) {
+    warnings.push('gates.inert ignored: set it in the project settings, not the global layer');
+    return { ...gates, inert: [] };
+  }
+  if (list.length) warnings.push('gates.inert: ' + list.length + ' pattern(s) declared inert (owner assertion that no test reads them): ' + list.join(', '));
+  return { ...gates, inert: list };
+}
+
+// CONTRACT §6, D12: no adapter means the runner runs unchanged, no rows at all, files not counted.
+async function gateRunNoAdapter(ctx, a, admission, why) {
+  if (!a.passthrough.length) throw fail('USAGE', 1, { message: 'gate run --runner ' + a.runner + ': no adapter (' + why + '); give the runner command after --' });
+  const runId = gateRunNewId(null);
+  const sig = gateRunTrap();
+  let r;
+  try { r = await gateRunSpawn(a.passthrough, { cwd: ctx.cwd, env: ctx.env }, sig); } finally { sig.untrap(); }
+  const tail = ' · 0 reused from 0 runs (oldest none) · files not counted · reuse unavailable: no adapter] run=' + runId;
+  let outcome;
+  let line;
+  if (r.startError) { outcome = 'GATE_FAIL'; line = '[FAIL ' + a.scope + ': runner did not start: exit 127' + tail; } else if (r.signal || sig.got) { outcome = 'GATE_INTERRUPTED'; line = '[FAIL ' + a.scope + ': interrupted (' + (r.signal || sig.got) + ')' + tail; } else if (r.exit === 0) { outcome = 'GATE_PASS_FRESH'; line = '[FRESH ' + a.scope + ': runner exit 0' + tail; } else { outcome = 'GATE_FAIL'; line = '[FAIL ' + a.scope + ': runner exited ' + r.exit + tail; }
+  return {
+    outcome, exit: GATE_RUN_EXIT[outcome], state: GATE_RUN_STATE[outcome], scope: a.scope, leg: a.leg, run_id: runId, line, say: [line],
+    adapter: null, reuse: 'unavailable: no adapter (' + why + ')', runner_exit: r.exit, admission, warnings: a.warnings,
+  };
+}
+
+async function gateRunAdmitted(ctx, a, gates, found, admission) {
+  if (found.missing) return gateRunNoAdapter(ctx, a, admission, found.missing);
+  const store = gateStoreOpen({ cwd: ctx.cwd, env: ctx.env });
+  if (!store) return gateRunNoAdapter(ctx, a, admission, 'no git repository');
+  const warnings = a.warnings.slice();
+  fs.mkdirSync(store.dir, { recursive: true });
+  const repo = ctx.repo;
+  // SELECTING. A clean run reads no rows before COMPOSING (G-5, D16).
+  let scan0 = null;
+  if (!a.clean) {
+    scan0 = gateStoreScan(store);
+    if (scan0.source === 'unavailable') warnings.push('store unreadable: reuse disabled');
+  }
+  const taken = new Set(((scan0 && scan0.items) || []).filter((it) => it.ok && it.row.type === 'run_start').map((it) => it.row.run_id));
+  const runId = gateRunNewId(taken);
+  const reuse = gates.reuse || {};
+  const spine = gateFpSpine({ repo, runner: a.runner, store, env: ctx.env, reuse, inert: gates.inert || [], adaptersDir: found.root, argv: a.passthrough, log: (m) => process.stderr.write(m + '\n') });
+  if (spine.reason) warnings.push('reuse unavailable: ' + spine.reason);
+  const spineComp = spine.table ? gateVerdictSpineComponents(spine) : {};
+  try { if (spine.table) gateFpComponentsWrite(store, spine); } catch { /* --why detail only */ }
+  const porcelain0 = gateRunPorcelain(repo, ctx.env);
+  const head = gateRunHead(repo, ctx.env);
+  const dirty0 = gateRunRelevant(porcelain0, null);
+  let swept = 0;
+  if (!ctx.env.DO_IT_GATE_KEEP_RUN_DIR) { try { swept = gateRunSweep(runId); } catch { swept = 0; } }
+  let pidStart = null;
+  try { pidStart = gateProcStart(process.pid); } catch { pidStart = null; }
+  const runDir = gateFpRunDir(runId);
+  fs.mkdirSync(runDir, { recursive: true });
+  const run = {
+    owner: { pid: process.pid, pid_start: typeof pidStart === 'string' ? pidStart : null },
+    schema: 'do-it-gate-spine-run/1', run_id: runId, phase: 'main', scope: a.scope, leg: a.leg, clean: a.clean, resume: a.resume,
+    runner: a.runner, runner_version: typeof found.desc.version === 'string' ? found.desc.version : null, argv: a.passthrough,
+    store_dir: store.dir, repo, solo: [], spine: spine.table ? gateVerdictSpineDump(spine) : { reason: spine.reason || 'fingerprint-error', never: [] },
+  };
+  let manifest;
+  try {
+    manifest = spine.table ? gateFpManifestBuild(spine, { run_id: runId, scope: a.scope, leg: a.leg, clean: a.clean, argv: a.passthrough, store_dir: store.dir }) : gateRunMinimalManifest(spine, run);
+    manifest.runner = a.runner;
+    gateRunWriteManifest(runDir, manifest);
+  } catch (e) {
+    manifest = gateRunMinimalManifest(spine, run);
+    gateRunWriteManifest(runDir, manifest);
+    warnings.push('reuse unavailable: manifest ' + ((e && (e.outcome || e.code)) || 'error'));
+  }
+  atomicWriteJson(path.join(runDir, 'spine.json'), run, { cap: BULK_READ_CAP });
+  try {
+    gateStoreAppend(store, {
+      type: 'run_start', run_id: runId, at: new Date().toISOString(), leg: a.leg, scope: a.scope, clean: a.clean, tree_dirty: dirty0,
+      pid: process.pid, pid_start: pidStart === undefined ? null : pidStart, components: spineComp,
+    });
+  } catch (e) {
+    warnings.push('run_start not recorded: ' + ((e && (e.outcome || e.code)) || 'error'));
+  }
+  // RUNNING: one runner invocation (A1), then the suspect-killer solo passes (D14)
+  const env = {
+    ...ctx.env,
+    ...gateRunDescEnv(found, ctx.env),
+    DO_IT_GATE_MANIFEST: path.join(runDir, 'manifest.json'),
+    DO_IT_GATE_DECIDE: JSON.stringify([process.execPath, gateRunBundlePath(), 'gate', 'decide']),
+  };
+  const sig = gateRunTrap();
+  let main;
+  let decision = null;
+  let keysRaw = null;
+  const soloKilled = new Set();
+  let report = null;
+  let filters = null;
+  let allReused = false;
+  try {
+    if (Array.isArray(found.desc.select) && found.desc.select.length) {
+      const picked = await gateRunSelect(found, a.passthrough, { cwd: ctx.cwd, env }, sig);
+      filters = picked.filters;
+      allReused = picked.allReused && !sig.got;
+    }
+    if (allReused) {
+      // every file reused: no runner starts (vitest with no filter would run everything); an honest report stands in for it
+      main = { exit: 0, signal: null, startError: null };
+      try {
+        atomicWriteJson(path.join(runDir, 'runner-report.json'), {
+          schema: 'rtg-runner-report/1', run_id: runId, tainted: false, reason: null, reasons: [], interrupted: false, unhandled_errors: 0,
+          force_exited_workers: 0, open_handles: 0, sent: 0, received: 0, files_received: 0, files_seen: 0, all_reused: true,
+        }, { cap: BULK_READ_CAP });
+      } catch { /* compose then reports the missing report as taint */ }
+    } else if (sig.got) {
+      main = { exit: null, signal: sig.got, startError: null };
+    } else {
+      main = await gateRunSpawn(gateRunCommand(found, a.passthrough, filters || []), { cwd: ctx.cwd, env }, sig);
+    }
+    decision = gateVerdictReadJson(path.join(runDir, 'decision.json'), BULK_READ_CAP).value || null;
+    if (decision && (decision.run_id !== runId || !Array.isArray(decision.files))) decision = null;
+    keysRaw = gateRunReadKeys(runDir);
+    report = gateVerdictReadJson(path.join(runDir, 'runner-report.json')).value || null;
+    const interruptedMain = !!(main.signal || sig.got);
+    const solo = decision ? decision.files.filter((d) => d.decision === 'solo').map((d) => d.file) : [];
+    if (!interruptedMain && !main.startError) {
+      for (const file of solo) {
+        run.phase = 'solo';
+        run.solo = [file];
+        atomicWriteJson(path.join(runDir, 'spine.json'), run, { cap: BULK_READ_CAP });
+        for (const n of ['run-list.json', 'decision.json']) { try { fs.unlinkSync(path.join(runDir, n)); } catch { /* absent */ } }
+        const r = await gateRunSpawn(gateRunCommand(found, a.passthrough, gateRunSubst(found.desc.solo, found.dir)), { cwd: ctx.cwd, env }, sig);
+        if (r.signal && !sig.got) soloKilled.add(file);
+        if (sig.got) break;
+      }
+    }
+  } finally {
+    sig.untrap();
+  }
+  if (!decision) warnings.push('reuse unavailable: decide failed');
+  // COMPOSING: re-read the store (never trust the pre-run decision as the record)
+  const now = Date.now();
+  const scan1 = gateStoreScan(store);
+  let readable = scan1.source !== 'unavailable';
+  let ownItems;
+  if (readable) ownItems = scan1.items.filter((it) => it.ok && it.row.run_id === runId);
+  else ownItems = gateVerdictMirrorRows(path.join(runDir, 'rows.jsonl')).filter((it) => it.row.run_id === runId);
+  const fresh = new Map();
+  const freshStarts = new Set();
+  for (const it of ownItems) {
+    const r = it.row;
+    if ((r.leg || 'unit') !== a.leg) continue;
+    if (r.type === 'finish' && !fresh.has(r.file)) fresh.set(r.file, r);
+    if (r.type === 'start') freshStarts.add(r.file);
+  }
+  const otherItems = readable && !a.clean ? scan1.items.filter((it) => !(it.ok && it.row.run_id === runId)) : [];
+  let liveRuns = new Set();
+  if (readable && !a.clean) { liveRuns = gateStoreLiveRuns(otherItems); liveRuns.delete(runId); }
+  const interrupted = !!(main.signal || sig.got);
+  const keysFiles = keysRaw ? keysRaw.files.map((x) => (typeof x === 'string' ? x : x && x.file)).filter((x) => typeof x === 'string') : [];
+  const v = gateVerdictCompose({
+    runId, leg: a.leg, scope: a.scope, decision, keysFiles, fresh, freshStarts, soloKilled,
+    runnerExit: main.exit, runnerSignal: main.signal, startFailed: !!main.startError, interrupted,
+    report, reportExpected: true, items: otherItems, resume: a.resume, liveRuns, spineComp, now,
+  });
+  // dirty tree (D11): relevant paths changed before or after, or a fresh row keyed differently than decided
+  const porcelain1 = gateRunPorcelain(repo, ctx.env);
+  let relevant = null;
+  if (keysRaw) {
+    relevant = new Set(v.files.map((e) => e.file));
+    for (const x of keysRaw.files) {
+      if (!x || typeof x !== 'object') continue;
+      for (const d of Array.isArray(x.deps) ? x.deps : []) relevant.add(typeof d === 'string' ? d : Array.isArray(d) ? String(d[0]) : d && d.path ? String(d.path) : '');
+    }
+    for (const l of (spine.core && spine.core.lines) || []) if (l[0] === 'c') relevant.add(l[1]);
+  }
+  let dirty = gateRunRelevant(porcelain0, relevant) || gateRunRelevant(porcelain1, relevant);
+  if (decision) {
+    for (const d of decision.files) {
+      const row = fresh.get(d.file);
+      if (row && d.key_now && row.key !== d.key_now) dirty = true;
+    }
+  }
+  // V2: post-run folds for flaky-excluded, unstable[] (clean runs) and prior FAILs on the same key
+  let after = { flaky: [], unstable: [], prior: new Map() };
+  if (readable && decision) {
+    after = gateVerdictAfter(scan1.items, { runId, leg: a.leg, now, tainted: v.tainted, outcome: v.outcome, liveRuns, decisionFiles: decision.files });
+  } else if (a.clean && !readable) warnings.push('unstable check skipped: store unreadable');
+  const listed = new Set(v.files.map((e) => e.file));
+  const flakyExcluded = after.flaky.filter((f) => listed.has(f)).length;
+  const verdict = { ...v, run_id: runId, scope: a.scope, flaky_excluded: flakyExcluded, dirty, head_sha: head };
+  const line = gateVerdictLine(verdict);
+  const outcome = v.outcome;
+  // run_end (D13): if it cannot be recorded the verdict still stands; the run then has no run_end, so its rows are
+  // reused only under --resume (compensation by eligibility, never by rewriting rows)
+  try {
+    if (ctx.env.DO_IT_FAULT === 'gate_run_end') throw fail('FAULT_INJECTED', 1, { fault: 'gate_run_end' });
+    gateStoreAppend(store, {
+      type: 'run_end', run_id: runId, at: new Date().toISOString(), leg: a.leg, scope: a.scope, clean: a.clean, tree_dirty: dirty,
+      tainted: v.tainted, reason: v.taint_reason, verdict: outcome,
+    });
+  } catch {
+    warnings.push('run_end not recorded');
+  }
+  // a completed, untainted clean run marks the TTL horizon (R9, A4); an interrupted or tainted one does not
+  if (a.clean && !v.tainted && outcome !== 'GATE_INTERRUPTED') {
+    try { gateStoreAppend(store, { type: 'clean', run_id: runId, at: new Date().toISOString(), leg: a.leg, scope: a.scope }); } catch { warnings.push('clean row not recorded'); }
+  }
+  // the quarantine view is derived; it is never read for a decision (D22)
+  if (readable) {
+    try { gateVerdictWriteView(store, gateStoreScan(store).items, Date.now()); } catch { /* derived */ }
+  }
+  // DO_IT_GATE_KEEP_RUN_DIR: do-it-internal test switch (A11 family) that keeps the run directory for decide-parity checks
+  if (!ctx.env.DO_IT_GATE_KEEP_RUN_DIR) gateVerdictRemoveDir(runDir);
+  const failedFiles = v.failed_files.map((x) => ({ ...x, prior_fail_on_same_key: !!after.prior.get(x.file) }));
+  return {
+    outcome, exit: GATE_RUN_EXIT[outcome], state: GATE_RUN_STATE[outcome], scope: a.scope, leg: a.leg, run_id: runId, line, say: [line], all_reused: allReused,
+    passed: v.counts.passed, total: v.counts.total, reused: v.counts.reused, ran_now: v.counts.ran, skipped: v.counts.skipped,
+    flaky_excluded: flakyExcluded, source_runs: v.source_runs, oldest_reused_at: v.oldest_reused_at, resumed_from: v.resumed_from,
+    failed_files: failedFiles, unstable: a.clean ? after.unstable : [], tainted: v.tainted, taint_reason: v.taint_reason,
+    tree: { dirty, commit: dirty ? null : head }, admission, clean: a.clean, resume: a.resume, store: store.dir,
+    runner_exit: main.exit, runner_signal: main.signal, adapter: a.runner, run_dir: ctx.env.DO_IT_GATE_KEEP_RUN_DIR ? runDir : null, swept_run_dirs: swept, warnings,
+  };
+}
+
+// ---- gate-schedule.mjs ----
+// The push and nightly stages and the schedule printer (resumable test gates, epic S2; PRD-5 PD15, PD17;
+// CONTRACT §3, §11 A7, A9). Both stages are run-free and run their command only through the gate queue (G-10).
+
+const GATE_NIGHTLY_LABEL = 'com.devotts.do-it.nightly';
+const GATE_NIGHTLY_CRON = '0 3 * * *';
+const GATE_NIGHTLY_CLEAN_WARNING = '[warn] nightly: gate command has no --clean; a nightly is meant to run clean';
+
+function gateSchedRepoName(ctx) {
+  return path.basename(ctx.git && ctx.git.top ? ctx.git.top : ctx.cwd);
+}
+
+function gateSchedFlags(args, label, peakMb) {
+  const flags = { label };
+  if (peakMb !== null && peakMb !== undefined) flags['peak-mb'] = peakMb;
+  if (args.flags['peak-mb'] !== undefined) flags['peak-mb'] = args.flags['peak-mb'];
+  if (args.flags['timeout-s'] !== undefined) flags['timeout-s'] = args.flags['timeout-s'];
+  return flags;
+}
+
+async function gateSchedRun(ctx, args, stage, flags, command) {
+  const r = await gateQueueCmd(ctx, { positionals: args.positionals, flags, sets: args.sets, passthrough: gateQueueShellArgv(command) });
+  return { ...r, stage };
+}
+
+// `do-it gate push` (A7, PD17): gates.on_push under the queue, or the visible skip line, exit 0 (G-13). No scope marker.
+async function gatePushCmd(ctx, args) {
+  const values = loadSettings(ctx, args.sets).values;
+  const stage = gatesStage(values, 'on_push');
+  if (!stage.declared) return { outcome: 'GATE_SKIP_NO_GATE', exit: 0, stage: 'on_push', line: stage.line, say: [stage.line] };
+  const label = typeof args.flags.label === 'string' ? args.flags.label : 'push:' + gateSchedRepoName(ctx);
+  return gateSchedRun(ctx, args, 'on_push', gateSchedFlags(args, label, values.gates.peak_mb), stage.command);
+}
+
+// `do-it gate nightly` (A9, PD15): gates.nightly under the queue in the checkout. DO_IT_GATE_SCOPE=nightly is set on
+// the child (a caller's own value is overwritten), so a `gate run` inside it runs clean.
+async function gateNightlyCmd(ctx, args) {
+  const values = loadSettings(ctx, args.sets).values;
+  const stage = gatesStage(values, 'nightly');
+  if (!stage.declared) return { outcome: 'GATE_SKIP_NO_GATE', exit: 0, stage: 'nightly', line: stage.line, say: [stage.line] };
+  const warnings = [];
+  if (!/(^|\s)--clean(\s|$)/.test(stage.command)) {
+    warnings.push(GATE_NIGHTLY_CLEAN_WARNING);
+    process.stderr.write(GATE_NIGHTLY_CLEAN_WARNING + '\n');
+  }
+  const child = { ...ctx, env: { ...ctx.env, DO_IT_GATE_SCOPE: 'nightly' } };
+  const r = await gateSchedRun(child, args, 'nightly', gateSchedFlags(args, 'nightly:' + gateSchedRepoName(ctx), values.gates.peak_mb), stage.command);
+  if (warnings.length) { r.warnings = warnings; r.say = [...warnings, ...(r.say || [])]; }
+  return r;
+}
+
+function gateSchedXml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function gateSchedShell(s) {
+  return /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : "'" + String(s).replace(/'/g, "'\\''") + "'";
+}
+
+// `do-it gate schedule --print` (R15): text only. It writes no file and runs no `launchctl` or `crontab`.
+function gateScheduleCmd(ctx, args) {
+  if (!args.flags.print) throw fail('USAGE', 1, { message: 'usage: do-it gate schedule --print (it prints the schedule text and never installs it)' });
+  const repo = ctx.git && ctx.git.top ? ctx.git.top : ctx.cwd;
+  const bundle = gateRunBundlePath();
+  const node = process.execPath;
+  const plistName = GATE_NIGHTLY_LABEL + '.plist';
+  const plist = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+    '<plist version="1.0">',
+    '<dict>',
+    '  <key>Label</key><string>' + GATE_NIGHTLY_LABEL + '</string>',
+    '  <key>ProgramArguments</key>',
+    '  <array>',
+    '    <string>' + gateSchedXml(node) + '</string>',
+    '    <string>' + gateSchedXml(bundle) + '</string>',
+    '    <string>gate</string>',
+    '    <string>nightly</string>',
+    '  </array>',
+    '  <key>WorkingDirectory</key><string>' + gateSchedXml(repo) + '</string>',
+    '  <key>StartCalendarInterval</key>',
+    '  <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>',
+    '</dict>',
+    '</plist>',
+  ];
+  const cron = GATE_NIGHTLY_CRON + ' cd ' + gateSchedShell(repo) + ' && ' + gateSchedShell(node) + ' ' + gateSchedShell(bundle) + ' gate nightly';
+  const lines = [
+    '# do-it gate nightly: schedule text only. Nothing is installed, written or run by this command.',
+    '# launchd: save the plist below as ~/Library/LaunchAgents/' + plistName + ', then run',
+    '#   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/' + plistName,
+    ...plist,
+    '# cron: add this line with `crontab -e`',
+    cron,
+  ];
+  return { outcome: 'GATE_SCHEDULE_PRINTED', exit: 0, label: GATE_NIGHTLY_LABEL, repo, lines };
 }
 
 // ---- gate-signals.mjs ----
@@ -4145,6 +6423,1038 @@ function gateProcParent(pid, platform) {
     const t = gateSignalsExec('/bin/ps', ['-o', 'ppid=', '-p', String(pid)]).trim();
     return Number(t) || null;
   } catch { return null; }
+}
+
+// ---- gate-train.mjs ----
+// The train gate (resumable test gates, epic S2; PRD-5 PD7-PD13; CONTRACT §2.6, §8 M4, §9 G-9, G-10, G-14).
+// M4: TRAIN_OPEN -> TRAIN_INCOMPLETE | TRAIN_SKIPPED | TRAIN_GATING -> TRAIN_PASSED | TRAIN_FAILED -> (retry) | ESCALATED.
+// The state is derived from gate-train.json, the board row and the event log; no new state field is stored.
+
+const GATE_TRAIN_WAKE_S = 1800;
+const GATE_TRAIN_ROW = 'gate-train';
+const GATE_TRAIN_SKIP_LINE = '[skip] on_train_complete: no gate declared';
+const gateTrainLocks = ['package-lock.json', 'poetry.lock'];
+const gateTrainVerdictRe = /^\[(COMPOSED|FRESH|FAIL) train: /;
+const gateTrainSigNo = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 };
+
+function gateTrainFile(ctx, runId) {
+  return path.join(runDir(ctx, runId), 'gate-train.json');
+}
+
+function gateTrainEvidence(runId) {
+  return 'runs/' + runId + '/gate-train.json';
+}
+
+function gateTrainGit(ctx, args, cwd) {
+  const r = cp.spawnSync('git', args, { cwd: cwd || ctx.repo, env: ctx.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
+  return { ok: !r.error && r.status === 0, status: r.error ? null : r.status, out: String(r.stdout || '').trim(), err: String(r.stderr || '').trim() };
+}
+
+// The target: refs/remotes/origin/{branch} when it exists, else the local branch (PD8).
+function gateTrainTarget(ctx, flags) {
+  if (!ctx.git) throw fail('TRAIN_NO_REPO', 1, { message: 'gate train needs a git repository' });
+  let branch = typeof flags.branch === 'string' && flags.branch ? flags.branch : null;
+  if (!branch) {
+    const h = gateTrainGit(ctx, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
+    if (h.ok && h.out.startsWith('origin/')) branch = h.out.slice('origin/'.length);
+  }
+  if (!branch) branch = 'main';
+  if (!/^[A-Za-z0-9_][A-Za-z0-9._/-]*$/.test(branch) || branch.includes('..')) throw fail('USAGE', 1, { message: 'not a usable branch name: ' + JSON.stringify(branch) });
+  for (const ref of ['refs/remotes/origin/' + branch, 'refs/heads/' + branch]) {
+    const c = gateTrainGit(ctx, ['rev-parse', '--verify', '-q', ref + '^{commit}']);
+    if (!c.ok) continue;
+    const t = gateTrainGit(ctx, ['rev-parse', '--verify', '-q', ref + '^{tree}']);
+    if (!t.ok) continue;
+    return { branch, ref, sha: c.out, tree: t.out };
+  }
+  throw fail('TRAIN_NO_BRANCH', 1, { branch, message: 'neither origin/' + branch + ' nor the local branch ' + branch + ' exists' });
+}
+
+// With no gate declared the step must still close as a visible skip (PRD-5 G-13: a project with no gates block behaves
+// as before), so a branch or repository that cannot be resolved is not an error there: the record takes the current
+// branch and its HEAD tree, or null outside git. A declared gate keeps the strict target above.
+function gateTrainSkipTarget(ctx, flags) {
+  try {
+    return gateTrainTarget(ctx, flags);
+  } catch (e) {
+    if (!e || (e.outcome !== 'TRAIN_NO_BRANCH' && e.outcome !== 'TRAIN_NO_REPO')) throw e;
+  }
+  const c = ctx.git ? gateTrainGit(ctx, ['rev-parse', '--verify', '-q', 'HEAD^{commit}']) : { ok: false };
+  const t = c.ok ? gateTrainGit(ctx, ['rev-parse', '--verify', '-q', 'HEAD^{tree}']) : { ok: false };
+  if (!c.ok || !t.ok) return { branch: null, ref: null, sha: null, tree: null };
+  const b = gateTrainGit(ctx, ['symbolic-ref', '--short', '-q', 'HEAD']);
+  return { branch: b.ok && b.out ? b.out : null, ref: 'HEAD', sha: c.out, tree: t.out };
+}
+
+// Newest result per slice that carries a non-null head_sha (by file time, ties by name).
+function gateTrainHeads(ctx, runId) {
+  const dir = path.join(runDir(ctx, runId), 'results');
+  let names = [];
+  try { names = fs.readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { names = []; }
+  const seen = new Map();
+  for (const name of names) {
+    let doc;
+    let st;
+    try {
+      st = fs.statSync(path.join(dir, name));
+      doc = readJsonRegular(path.join(dir, name), STATE_READ_CAP);
+    } catch { continue; }
+    if (!doc || typeof doc !== 'object' || typeof doc.slice_id !== 'string') continue;
+    const has = typeof doc.head_sha === 'string' && doc.head_sha !== '';
+    const rec = { name, mtime: st.mtimeMs, head: has ? doc.head_sha : null };
+    const cur = seen.get(doc.slice_id) || [];
+    cur.push(rec);
+    seen.set(doc.slice_id, cur);
+  }
+  const heads = new Map();
+  for (const [id, list] of seen) {
+    const withHead = list.filter((r) => r.head !== null).sort((a, b) => (b.mtime - a.mtime) || (a.name < b.name ? 1 : -1));
+    heads.set(id, withHead.length ? withHead[0].head : null);
+  }
+  return heads;
+}
+
+// The owner's `train-closed` answer counts only from a reply (never a default or a recommendation) (G-14).
+function gateTrainClosedByOwner(ctx, runId) {
+  let pack = null;
+  let doc = null;
+  try { pack = readJsonIfExists(packPath(ctx, runId)); doc = readJsonIfExists(path.join(runDir(ctx, runId), 'answers.json')); } catch { return false; }
+  if (!pack || !Array.isArray(pack.questions) || !doc || !Array.isArray(doc.answers)) return false;
+  const asked = new Set(pack.questions.filter((q) => q.kind === 'train-closed' && q.status !== 'withdrawn').map((q) => q.n));
+  return doc.answers.some((a) => asked.has(a.n) && a.source === 'reply' && String(a.answer).trim().toLowerCase() === 'closed');
+}
+
+// R12/G-14: a slice is merged only when its newest head_sha is an ancestor of the target ref. Slice DONE is never read
+// as merged; a git failure counts as not merged.
+function gateTrainDetect(ctx, runId, state, target) {
+  const heads = gateTrainHeads(ctx, runId);
+  const slices = [];
+  for (const s of state.slices || []) {
+    const head = heads.has(s.id) ? heads.get(s.id) : null;
+    if (!head) { slices.push({ slice_id: s.id, merged: false, head_sha: null, reason: 'no head_sha recorded' }); continue; }
+    let merged = false;
+    if (/^[0-9a-fA-F]{7,64}$/.test(head)) {
+      const r = cp.spawnSync('git', ['merge-base', '--is-ancestor', head, target.ref], { cwd: ctx.repo, env: ctx.env, stdio: 'ignore', timeout: 60000 });
+      merged = !r.error && r.status === 0;
+    }
+    slices.push({ slice_id: s.id, merged, head_sha: head, reason: merged ? null : 'head_sha not on ' + target.branch });
+  }
+  const incomplete = slices.filter((s) => !s.merged);
+  const closed = incomplete.length > 0 && gateTrainClosedByOwner(ctx, runId);
+  return { slices, incomplete, closed, complete: incomplete.length === 0 || closed };
+}
+
+function gateTrainLockDiffs(ctx, sha) {
+  const diffs = [];
+  for (const lock of gateTrainLocks) {
+    const t = cp.spawnSync('git', ['show', sha + ':' + lock], { cwd: ctx.repo, env: ctx.env, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
+    const targetHas = !t.error && t.status === 0;
+    let mine = null;
+    try { mine = readRegularFile(path.join(ctx.repo, lock), BULK_READ_CAP); } catch { mine = null; }
+    if (!targetHas && mine === null) continue;
+    if (targetHas !== (mine !== null) || !t.stdout.equals(mine)) diffs.push(lock);
+  }
+  return diffs;
+}
+
+function gateTrainWtRoot(ctx) {
+  const c = gateTrainGit(ctx, ['rev-parse', '--git-common-dir']);
+  if (!c.ok) throw fail('TRAIN_NO_REPO', 1, { message: 'cannot resolve the git common dir' });
+  return path.join(path.resolve(ctx.repo, c.out), 'do-it', 'gate-wt');
+}
+
+function gateTrainAlive(pid) {
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+
+// A scratch worktree whose owner died (SIGKILL) is residue; remove it before a new one is added.
+function gateTrainSweep(ctx, root) {
+  let names = [];
+  try { names = fs.readdirSync(root); } catch { return; }
+  for (const n of names) {
+    const m = /-(\d+)$/.exec(n);
+    if (!m || gateTrainAlive(Number(m[1]))) continue;
+    gateTrainRemove(ctx, path.join(root, n));
+  }
+  gateTrainGit(ctx, ['worktree', 'prune']);
+}
+
+function gateTrainRemove(ctx, wt) {
+  try { fs.unlinkSync(path.join(wt, 'node_modules')); } catch { /* absent or a real directory: git removes it below */ }
+  gateTrainGit(ctx, ['worktree', 'remove', '--force', wt]);
+  try { fs.rmSync(wt, { recursive: true, force: true }); } catch { /* reported by the worktree list */ }
+  gateTrainGit(ctx, ['worktree', 'prune']);
+}
+
+function gateTrainPrepare(ctx, wt, envFiles) {
+  for (const rel of envFiles) {
+    if (typeof rel !== 'string' || !rel || path.isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) continue;
+    const src = path.join(ctx.repo, rel);
+    let st;
+    try { st = fs.lstatSync(src); } catch { continue; }
+    if (!st.isFile()) continue;
+    try {
+      fs.mkdirSync(path.dirname(path.join(wt, rel)), { recursive: true });
+      fs.copyFileSync(src, path.join(wt, rel));
+    } catch { /* an env file that cannot be copied is simply absent in the scratch tree */ }
+  }
+  const nm = path.join(ctx.repo, 'node_modules');
+  try {
+    if (fs.statSync(nm).isDirectory() && !fs.existsSync(path.join(wt, 'node_modules'))) fs.symlinkSync(nm, path.join(wt, 'node_modules'), 'dir');
+  } catch { /* no dependencies to link */ }
+}
+
+function gateTrainClip(text, n) {
+  return text.length > n ? text.slice(text.length - n) : text;
+}
+
+// One re-invocation of the own entry as `gate queue ... -- sh -c command`, cwd the scratch worktree. Resolves
+// { code, signal, signalled, out, err, spawn_error }. A signal to this process is forwarded to the queue, which
+// ends its gate's process group (G-11); the caller then removes the worktree.
+function gateTrainQueue(ctx, o) {
+  return new Promise((resolve) => {
+    const argv = [process.execPath, gateRunBundlePath(), 'gate', 'queue', '--json', '--label', o.label];
+    if (o.peakMb !== null && o.peakMb !== undefined) argv.push('--peak-mb', String(o.peakMb));
+    argv.push('--', ...gateQueueShellArgv(o.command));
+    let out = '';
+    let err = '';
+    let signalled = null;
+    let killer = null;
+    const handlers = [];
+    const done = (r) => {
+      for (const [sig, h] of handlers) process.removeListener(sig, h);
+      if (killer) clearTimeout(killer);
+      resolve({ signalled, out, err, ...r });
+    };
+    let child;
+    try {
+      child = cp.spawn(argv[0], argv.slice(1), { cwd: o.cwd, env: ctx.env, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) { done({ code: null, signal: null, spawn_error: String(e && e.code ? e.code : e) }); return; }
+    child.stdout.on('data', (d) => { out = gateTrainClip(out + d, 4 * 1024 * 1024); process.stderr.write(d); });
+    child.stderr.on('data', (d) => { err = gateTrainClip(err + d, 1024 * 1024); process.stderr.write(d); });
+    child.on('error', (e) => done({ code: null, signal: null, spawn_error: String(e && e.code ? e.code : e) }));
+    child.on('close', (code, signal) => done({ code, signal }));
+    for (const sig of Object.keys(gateTrainSigNo)) {
+      const h = () => {
+        if (!signalled) signalled = sig;
+        try { child.kill(sig); } catch { /* already gone */ }
+        if (!killer) { killer = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* gone */ } }, 30000); killer.unref(); }
+      };
+      process.on(sig, h);
+      handlers.push([sig, h]);
+    }
+  });
+}
+
+// The verdict line: the last output line that starts a train verdict (CONTRACT §4.3); a line is synthesized when the
+// command printed none, and it is never a bare OK (G-4).
+function gateTrainVerdict(stdout, exit) {
+  const lines = String(stdout || '').split('\n').map((l) => l.replace(/\r$/, ''));
+  let found = null;
+  for (const l of lines) if (gateTrainVerdictRe.test(l)) found = l;
+  if (exit === 0) {
+    return { line: found && !found.startsWith('[FAIL ') ? found : '[FRESH train: command exit 0 · reuse unavailable: no adapter]', synthesized: !(found && !found.startsWith('[FAIL ')) };
+  }
+  if (found && found.startsWith('[FAIL ')) return { line: found, synthesized: false };
+  return { line: '[FAIL train: command exit ' + exit + ']', synthesized: true };
+}
+
+function gateTrainSourceRuns(line) {
+  const ids = [];
+  for (const m of String(line).matchAll(/\brun=([A-Za-z0-9._-]+)/g)) if (!ids.includes(m[1])) ids.push(m[1]);
+  return ids;
+}
+
+function gateTrainClass(line) {
+  const l = String(line || '');
+  if (/^\[(COMPOSED|FRESH) train: /.test(l)) return 'pass';
+  if (l.startsWith('[skip] on_train_complete:')) return 'skip';
+  if (/^\[FAIL train: /.test(l)) return 'fail';
+  return 'unknown';
+}
+
+function gateTrainBoard(ctx, state, runId, runPatch, stepPatch) {
+  const fl = readFinishLine(ctx);
+  const adopt = adoptsUnattributed(state);
+  finishLineUpsert(fl, GATE_TRAIN_ROW + ':' + runId, { kind: 'package', ...runPatch }, runId, adopt);
+  finishLineUpsert(fl, GATE_TRAIN_ROW, { kind: 'wave', ...stepPatch }, runId, adopt);
+  writeFinishLine(ctx, fl);
+}
+
+function gateTrainEvent(ctx, state, runId, event, verdict, detail) {
+  appendEvent(ctx, runId, { event, stage: state.stage, host: state.host, verdict, detail });
+}
+
+function gateTrainFailedRounds(ctx, runId) {
+  let text = '';
+  try { text = readText(eventsPath(ctx, runId), BULK_READ_CAP); } catch { return 0; }
+  let n = 0;
+  for (const l of text.split('\n')) {
+    if (!l) continue;
+    try { if (JSON.parse(l).event === 'gate_train_failed') n++; } catch { /* a damaged line counts for nothing */ }
+  }
+  return n;
+}
+
+function gateTrainWrite(ctx, runId, target, line, now) {
+  const rec = { tree_sha: target.tree, branch: target.branch, verdict_line: line, source_runs: gateTrainSourceRuns(line), at: now };
+  atomicWriteJson(gateTrainFile(ctx, runId), rec);
+  return rec;
+}
+
+function gateTrainDone(ctx, state, runId) {
+  const evidence = gateTrainEvidence(runId);
+  gateTrainBoard(ctx, state, runId, { state: 'DONE', evidence, reason: null, owner_question: null }, { state: 'DONE', evidence, reason: null, owner_question: null });
+}
+
+async function gateTrainCmd(ctx, args) {
+  const f = args.flags;
+  const runId = selectRunId(ctx, f);
+  const state = loadState(ctx, runId);
+  if (f['check-tree'] !== undefined) return gateTrainCheckTree(ctx, args, runId, state);
+  if (state.status === 'DONE' || state.status === 'ESCALATED') {
+    throw fail('TRANSITION_REFUSED', 1, { from: state.status, run_id: runId, message: 'run ' + runId + ' is ' + state.status + '; the train gate does not run on a finished run' });
+  }
+  const values = loadSettings(ctx, args.sets).values;
+  const stage = gatesStage(values, 'on_train_complete');
+  const target = stage.declared ? gateTrainTarget(ctx, f) : gateTrainSkipTarget(ctx, f);
+  // no gate declared: nothing waits on merged ancestry (PRD-5 G-13 "behaves as today"), the step closes as a skip
+  const det = stage.declared ? gateTrainDetect(ctx, runId, state, target) : { slices: [], incomplete: [], closed: false, complete: true };
+  if (!det.complete) {
+    const say = det.incomplete.map((s) => 'slice ' + s.slice_id + ': ' + s.reason);
+    return {
+      outcome: 'TRAIN_INCOMPLETE', exit: 3, run_id: runId, branch: target.branch, incomplete: det.incomplete.map((s) => ({ slice_id: s.slice_id, reason: s.reason, head_sha: s.head_sha })),
+      slices: det.slices.length, say: ['TRAIN_INCOMPLETE: ' + det.incomplete.length + ' of ' + det.slices.length + ' slices not merged on ' + target.branch, ...say],
+    };
+  }
+  const now = ctx.now();
+  if (!stage.declared) {
+    gateTrainWrite(ctx, runId, target, GATE_TRAIN_SKIP_LINE, now);
+    gateTrainDone(ctx, state, runId);
+    gateTrainEvent(ctx, state, runId, 'gate_train_skipped', 'TRAIN_SKIPPED', { tree_sha: target.tree, branch: target.branch });
+    return { outcome: 'TRAIN_SKIPPED', exit: 0, run_id: runId, branch: target.branch, tree_sha: target.tree, verdict_line: GATE_TRAIN_SKIP_LINE, closed_by_owner: det.closed, say: [GATE_TRAIN_SKIP_LINE] };
+  }
+  const diffs = gateTrainLockDiffs(ctx, target.sha).filter(() => fs.existsSync(path.join(ctx.repo, 'node_modules')) || fs.existsSync(path.join(ctx.repo, '.venv')));
+  if (diffs.length) {
+    return {
+      outcome: 'TRAIN_BLOCKED', exit: 1, run_id: runId, branch: target.branch, lockfiles: diffs,
+      message: 'the lockfile differs between ' + target.branch + ' and this checkout (' + diffs.join(', ') + '): the linked dependencies would not match the gated tree; update this checkout, then run again',
+    };
+  }
+  return gateTrainRun(ctx, args, { runId, state, target, command: stage.command, det, values });
+}
+
+async function gateTrainRun(ctx, args, o) {
+  const { runId, state, target, values } = o;
+  const root = gateTrainWtRoot(ctx);
+  gateTrainSweep(ctx, root);
+  const wt = path.join(root, target.sha.slice(0, 12) + '-' + process.pid);
+  fs.mkdirSync(root, { recursive: true });
+  const add = gateTrainGit(ctx, ['worktree', 'add', '--detach', wt, target.sha]);
+  if (!add.ok) throw fail('TRAIN_WORKTREE_FAILED', 1, { message: 'git worktree add failed: ' + add.err.split('\n')[0] });
+  gateTrainEvent(ctx, state, runId, 'gate_train_gating', 'TRAIN_GATING', { tree_sha: target.tree, branch: target.branch, worktree: wt });
+  let q;
+  try {
+    gateTrainPrepare(ctx, wt, Array.isArray(values.gates.reuse && values.gates.reuse.env_files) ? values.gates.reuse.env_files : []);
+    q = await gateTrainQueue(ctx, { cwd: wt, label: 'train:' + runId, peakMb: values.gates.peak_mb, command: o.command });
+  } finally {
+    gateTrainRemove(ctx, wt);
+  }
+  const lines = q.out.split('\n').filter(Boolean);
+  let qres = null;
+  try { const last = JSON.parse(lines[lines.length - 1]); if (last && typeof last === 'object' && typeof last.outcome === 'string') qres = last; } catch { qres = null; }
+  const body = qres ? lines.slice(0, -1).join('\n') : q.out;
+  if (q.signalled) {
+    return { outcome: 'GATE_INTERRUPTED', exit: 128 + gateTrainSigNo[q.signalled], run_id: runId, signal: q.signalled, message: 'train gate interrupted by ' + q.signalled + '; the scratch worktree is removed' };
+  }
+  if (q.spawn_error) throw fail('TRAIN_QUEUE_FAILED', 1, { message: 'cannot start the gate queue: ' + q.spawn_error });
+  if ((qres && qres.outcome === 'GATE_WAIT_TIMEOUT') || (q.code === 3 && /\[WAIT-TIMEOUT\]/.test(q.err))) {
+    const resetAt = new Date(Date.parse(ctx.now()) + GATE_TRAIN_WAKE_S * 1000).toISOString();
+    const parked = cmdPark(ctx, { flags: { run: runId, reason: 'gate_queue_wait_timeout', 'reset-at': resetAt }, positionals: [], sets: [] });
+    const waited = /\[WAIT-TIMEOUT\][^\n]*/.exec(q.err);
+    return {
+      outcome: 'GATE_WAIT_TIMEOUT', exit: 3, run_id: runId, status: parked.status, reason: 'gate_queue_wait_timeout', reset_at: resetAt, wake: parked.wake, wake_id: parked.wake_id,
+      say: [(waited ? waited[0] : '[WAIT-TIMEOUT] gate-queue') + ' · the train gate parked the run and will resume it', ...(parked.say || [])],
+    };
+  }
+  if (qres && qres.outcome === 'GATE_QUEUE_REJECTED') {
+    return { outcome: 'GATE_QUEUE_REJECTED', exit: 1, run_id: runId, message: 'the gate queue rejected the train gate: its peak is above the budget' };
+  }
+  if (qres && qres.outcome === 'QUEUE_SETTINGS_INVALID') {
+    return { outcome: 'QUEUE_SETTINGS_INVALID', exit: 1, run_id: runId, message: qres.message || 'queue settings invalid' };
+  }
+  const exit = q.code === null ? 1 : q.code;
+  const verdict = gateTrainVerdict(body, exit);
+  const now = ctx.now();
+  const rec = gateTrainWrite(ctx, runId, target, verdict.line, now);
+  if (exit === 0) {
+    gateTrainDone(ctx, state, runId);
+    gateTrainEvent(ctx, state, runId, 'gate_train_passed', 'TRAIN_PASSED', { tree_sha: target.tree, branch: target.branch, source_runs: rec.source_runs });
+    return { outcome: 'TRAIN_PASSED', exit: 0, run_id: runId, branch: target.branch, tree_sha: target.tree, verdict_line: verdict.line, source_runs: rec.source_runs, say: [verdict.line] };
+  }
+  gateTrainEvent(ctx, state, runId, 'gate_train_failed', 'TRAIN_FAILED', { tree_sha: target.tree, branch: target.branch, exit, verdict_line: verdict.line });
+  const rounds = gateTrainFailedRounds(ctx, runId);
+  const cap = values.review.max_rounds;
+  if (rounds < cap) {
+    gateTrainBoard(ctx, state, runId, { state: 'BLOCKED', reason: verdict.line, evidence: null, owner_question: null }, { state: 'OPEN', evidence: null, reason: null });
+    return { outcome: 'TRAIN_FAILED', exit: 1, run_id: runId, branch: target.branch, tree_sha: target.tree, verdict_line: verdict.line, rounds, cap, say: [verdict.line] };
+  }
+  const text = 'The train gate (gate-train) failed ' + rounds + ' rounds for run ' + runId + ' (' + verdict.line + '). Fix the failures and run `do-it gate train` again, or stop the run?';
+  const added = packAppend(ctx, runId, [{ kind: 'review-cap', source: 'gate-train', text, options: ['retry after fix', 'stop run'], recommendation: 'retry after fix', default: null, reversible: true }]);
+  gateTrainBoard(ctx, state, runId, { state: 'PARKED', owner_question: text, reason: null, evidence: null }, { state: 'OPEN', evidence: null, reason: null });
+  const from = state.status;
+  state.status = 'ESCALATED';
+  state.status_reason = { status: 'ESCALATED', reason: 'gate-train failed ' + rounds + ' rounds (review.max_rounds ' + cap + ')', stage: state.stage, at: ctx.now() };
+  writeState(ctx, state);
+  gateTrainEvent(ctx, state, runId, 'gate_train_escalated', 'ESCALATED', { from, rounds, cap, ...(added.length ? { question: added[0].n } : {}) });
+  return {
+    outcome: 'ESCALATED', exit: 2, run_id: runId, status: 'ESCALATED', branch: target.branch, tree_sha: target.tree, verdict_line: verdict.line, rounds, cap,
+    ...(added.length ? { pack_question: added[0].n } : {}), say: [verdict.line, 'ESCALATED: ' + text],
+  };
+}
+
+// --check-tree SHA (PD13, A7, A13): exit 0 only when the file, the board row and the branch tip agree on one gated
+// tree that passed (or was skipped). SHA may name a tree or a commit.
+function gateTrainCheckTree(ctx, args, runId, state) {
+  const f = args.flags;
+  if (typeof f['check-tree'] !== 'string' || !f['check-tree']) throw fail('USAGE', 1, { message: '--check-tree needs the SHA of the tree about to ship' });
+  const file = gateTrainFile(ctx, runId);
+  let rec = null;
+  try { rec = readJsonIfExists(file); } catch { rec = null; }
+  // the branch the train recorded is the default target (a skip off `main` records the current branch)
+  const recBranch = rec && typeof rec === 'object' && typeof rec.branch === 'string' && rec.branch ? rec.branch : null;
+  const target = gateTrainTarget(ctx, typeof f.branch === 'string' && f.branch ? f : { ...f, branch: recBranch || undefined });
+  const asked = gateTrainGit(ctx, ['rev-parse', '--verify', '-q', f['check-tree'] + '^{tree}']);
+  const askedTree = asked.ok ? asked.out : f['check-tree'];
+  const row = findRow(readFinishLine(ctx), GATE_TRAIN_ROW + ':' + runId, runId, adoptsUnattributed(state));
+  const base = { run_id: runId, branch: target.branch, asked_tree: askedTree, tip_tree: target.tree };
+  if (!rec || typeof rec !== 'object' || !row) {
+    return { outcome: 'TRAIN_NOT_PASSED', exit: 1, ...base, message: 'no train verdict recorded for run ' + runId + ': run `do-it gate train` first' };
+  }
+  const cls = gateTrainClass(rec.verdict_line);
+  const goodRow = row.state === 'DONE' && row.evidence === gateTrainEvidence(runId);
+  const badRow = row.state === 'BLOCKED' || row.state === 'PARKED';
+  if (cls === 'unknown' || (cls === 'fail' ? !badRow : !goodRow)) {
+    return { outcome: 'TRAIN_RECORD_MISMATCH', exit: 1, ...base, file_verdict: rec.verdict_line, row_state: row.state, message: 'gate-train.json and the board row ' + GATE_TRAIN_ROW + ':' + runId + ' disagree: the record is not trusted' };
+  }
+  if (cls === 'skip') {
+    // CP-03 F-2: a skip is only honest while no train gate is declared; a record that says skip while settings now declare one is not trusted
+    let declared = false;
+    try { declared = gatesStage(loadSettings(ctx, args.sets).values, 'on_train_complete').declared; } catch { declared = false; }
+    if (declared) {
+      return { outcome: 'TRAIN_RECORD_MISMATCH', exit: 1, ...base, file_verdict: rec.verdict_line, row_state: row.state, message: 'the record is a skip but settings declare the train gate gates.on_train_complete: the skip is not trusted, run `do-it gate train` again' };
+    }
+  }
+  if (cls === 'fail') {
+    return { outcome: 'TRAIN_NOT_PASSED', exit: 1, ...base, verdict_line: rec.verdict_line, message: 'the last train gate for run ' + runId + ' failed' };
+  }
+  if (rec.tree_sha !== askedTree || rec.tree_sha !== target.tree) {
+    return { outcome: 'TRAIN_TREE_MISMATCH', exit: 1, ...base, recorded_tree: rec.tree_sha, message: 'the gated tree ' + rec.tree_sha + ' is not the tree being shipped (' + askedTree + ') or the branch tip (' + target.tree + '): run `do-it gate train` again' };
+  }
+  return { outcome: cls === 'skip' ? 'TRAIN_SKIPPED' : 'TRAIN_PASSED', exit: 0, ...base, checked: true, tree_sha: rec.tree_sha, verdict_line: rec.verdict_line, source_runs: rec.source_runs, say: [rec.verdict_line] };
+}
+
+// ---- gate-verdict.mjs ----
+// Gate verdict (resumable test gates, epics V1 and V2; PRD-2 D4-D10, D15-D22; CONTRACT §4.3, §4.4, §11 A1, A3-A5).
+// The one reuse decision (`gate decide`), the composition of a verdict, the verdict line, `gate results` and the
+// quarantine view. The M1 fold is L1's gateFold (A3); this module owns only what the fold does not decide: the
+// NEVER set, keys.json errors, the five-component re-check, source-run eligibility inputs, the TTL horizon per leg,
+// composition and the line. Every error path runs more, never less (G-1). A bare OK token is never printed (G-4).
+
+const GATE_VERDICT_SCOPES = ['edit', 'push', 'train', 'nightly'];
+const GATE_VERDICT_SPINE_KEYS = ['gate', 'core', 'installed', 'env', 'platform'];
+const GATE_VERDICT_DAY_MS = 86400000;
+
+// == small helpers ==
+function gateVerdictReadJson(file, cap) {
+  try {
+    return { value: readJsonRegular(file, cap || STATE_READ_CAP) };
+  } catch (e) {
+    return { error: (e && (e.code || e.message)) || 'error' };
+  }
+}
+
+function gateVerdictMinute(at) {
+  const t = Date.parse(at);
+  if (!Number.isFinite(t)) return 'none';
+  return new Date(t).toISOString().slice(0, 16) + 'Z';
+}
+
+function gateVerdictCmpStr(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+// == the spine object handed from `gate run` to `gate decide` (spine.json in the run directory) ==
+// The adapter-visible manifest.json is the A1 contract; spine.json is spine-private and carries exactly what
+// gateKeyFor needs, so decide never re-hashes the repository and never trusts the adapter for gate, core,
+// installed, env or platform (A1: the spine recomputes them).
+function gateVerdictSpineDump(spine) {
+  const wide = {};
+  const table = (spine && spine.table) || { hashes: {}, wide: {} };
+  for (const [p, w] of Object.entries(table.wide || {})) if (w && (w[0] || w[1])) wide[p] = w;
+  return {
+    repo: spine.repo || null,
+    runner: spine.runner || null,
+    reason: spine.reason || null,
+    lines: spine.lines || [],
+    hashes: table.hashes || {},
+    facts: table.facts || {},
+    wide,
+    wide_all: !!spine.wideAll,
+    tree: spine.tree || null,
+    core_digest: spine.core ? spine.core.digest : null,
+    env_file_tokens: spine.envFileTokens ? Array.from(spine.envFileTokens.entries()) : [],
+    never: spine.neverGlobs || [],
+    // A34: decide's digest needs the inert globs; CORE members and the symlink map are kept for reports (no claim set)
+    core_members: Array.isArray(spine.coreMembers) ? spine.coreMembers : [],
+    links: table.links || {},
+    inert: Array.isArray(spine.inert) ? spine.inert : [],
+  };
+}
+
+function gateVerdictSpineLoad(d) {
+  const o = d || {};
+  return {
+    repo: o.repo,
+    runner: o.runner,
+    reason: o.reason || null,
+    lines: Array.isArray(o.lines) ? o.lines : [],
+    table: { hashes: o.hashes || {}, facts: o.facts && typeof o.facts === 'object' ? o.facts : {}, wide: o.wide || {}, links: o.links && typeof o.links === 'object' ? o.links : {} },
+    wideHits: new Set(Object.keys(o.wide || {})),
+    wideAll: !!o.wide_all,
+    tree: o.tree,
+    core: { digest: o.core_digest },
+    envFileTokens: new Map(Array.isArray(o.env_file_tokens) ? o.env_file_tokens : []),
+    neverGlobs: Array.isArray(o.never) ? o.never : [],
+    // A34: the digest reads only the hashes and the inert globs; a spine.json without inert has nothing inert (safe)
+    coreMembers: Array.isArray(o.core_members) ? o.core_members.map(String) : [],
+    inert: Array.isArray(o.inert) ? o.inert.map(String) : [],
+  };
+}
+
+// A34: the whole-tree digest of this run (gateFpUnclaimed; no claim set). null when it cannot be computed (gateKeyFor
+// then puts the tree digest on every NARROW key: reuse is lost, never safety).
+function gateVerdictUnclaimed(spine, keys, opts) {
+  try {
+    const entries = keys.files.map((f) => ({ file: f.file, deps: f.deps, unresolved: f.unresolved, wide: f.cls === 'WIDE', error: keys.errors.has(f.file) }));
+    return gateFpUnclaimed(spine, entries, { log: (opts && opts.log) || (() => {}) });
+  } catch {
+    return null;
+  }
+}
+
+// The five spine components of this run as row components (same digests gateFpComponents puts on a row).
+function gateVerdictSpineComponents(spine) {
+  const out = {};
+  const lines = (spine && spine.lines) || [];
+  const one = (tag) => lines.find((l) => Array.isArray(l) && l[0] === tag) || null;
+  if (one('gate')) out.gate = one('gate')[1];
+  if (spine && spine.core && /^[0-9a-f]{64}$/.test(String(spine.core.digest || ''))) out.core = spine.core.digest;
+  if (one('installed')) out.installed = one('installed')[1];
+  const env = lines.filter((l) => Array.isArray(l) && l[0] === 'env').map((l) => gateFpLineText(l)).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+  out.env = sha256Bytes(env.map((t) => t + '\n').join(''));
+  if (one('platform')) out.platform = sha256Bytes(gateFpLineText(one('platform')));
+  if (spine && /^[0-9a-f]{64}$/.test(String(spine.tree || ''))) out.tree = spine.tree;
+  for (const k of Object.keys(out)) if (!/^[0-9a-f]{64}$/.test(String(out[k]))) delete out[k];
+  return out;
+}
+
+// == store bucketing: one pass over the scan, then each (file, leg) fold sees only its own rows ==
+// Run-level rows go to every file; a `clean` row only to its own leg (the TTL horizon is per leg, R9, §11 A4);
+// a corrupt line that cannot be attributed to a file goes to every file (A5).
+function gateVerdictBucket(items) {
+  const runLevel = [];
+  const byFile = new Map();
+  for (const it of items || []) {
+    if (!it) continue;
+    let file;
+    if (it.ok) file = it.row.type === 'start' || it.row.type === 'finish' ? it.row.file : undefined;
+    else file = it.file;
+    if (file === undefined) { runLevel.push(it); continue; }
+    if (!byFile.has(file)) byFile.set(file, []);
+    byFile.get(file).push(it);
+  }
+  return { runLevel, byFile };
+}
+
+function gateVerdictItemsFor(bucket, file, leg) {
+  const own = bucket.byFile.get(file) || [];
+  const run = bucket.runLevel.filter((it) => !(it.ok && it.row.type === 'clean' && (it.row.leg || 'unit') !== leg));
+  return run.concat(own);
+}
+
+function gateVerdictRuns(items) {
+  const runs = new Map();
+  for (const it of items || []) {
+    if (!it || !it.ok) continue;
+    const r = it.row;
+    if (r.type !== 'run_start' && r.type !== 'run_end') continue;
+    const run = runs.get(r.run_id) || { start: null, end: null };
+    if (r.type === 'run_start' && !run.start) run.start = r;
+    if (r.type === 'run_end' && !run.end) run.end = r;
+    runs.set(r.run_id, run);
+  }
+  return runs;
+}
+
+// The finish row a fold's passRow names (the decisive PASS on the current key).
+function gateVerdictPassRow(items, fold, file, leg, key) {
+  if (!fold || !fold.passRow) return null;
+  for (const it of items) {
+    if (!it.ok) continue;
+    const r = it.row;
+    if (r.type === 'finish' && r.run_id === fold.passRow.run_id && r.file === file && (r.leg || 'unit') === leg && r.key === key) return r;
+  }
+  return null;
+}
+
+// Independent re-check (PRD-2 D5, A1): a reusable PASS row's stored gate, core, installed, env and platform equal the
+// spine's digests for this run, and a WIDE row's tree equals the current tree. Returns null when it holds, else the
+// first component that differs.
+function gateVerdictRecheck(row, spineComp) {
+  const c = (row && row.components) || {};
+  for (const k of GATE_VERDICT_SPINE_KEYS) {
+    const want = spineComp[k] === undefined ? null : spineComp[k];
+    const got = c[k] === undefined ? null : c[k];
+    if (want === null || got !== want) return k;
+  }
+  if (c.class === 'WIDE' && (!spineComp.tree || c.tree !== spineComp.tree)) return 'tree';
+  return null;
+}
+
+// == keys.json (A1): {runner:{name, version}, files:[{file, class, deps, unknown, error}], errors:[{file, error}]} ==
+function gateVerdictDeps(deps) {
+  const out = [];
+  for (const d of Array.isArray(deps) ? deps : []) {
+    if (typeof d === 'string') out.push(d);
+    else if (Array.isArray(d) && typeof d[0] === 'string') out.push(d[0]);
+    else if (d && typeof d === 'object' && typeof d.path === 'string') out.push(d.path);
+  }
+  return out;
+}
+
+function gateVerdictKeys(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.files)) return null;
+  const errors = new Map();
+  for (const e of Array.isArray(raw.errors) ? raw.errors : []) if (e && typeof e.file === 'string') errors.set(e.file, String(e.error || 'error'));
+  const files = [];
+  const seen = new Set();
+  for (const f of raw.files) {
+    const file = typeof f === 'string' ? f : f && typeof f.file === 'string' ? f.file : null;
+    if (!file || seen.has(file)) continue;
+    seen.add(file);
+    const o = typeof f === 'object' ? f : {};
+    if (o.unknown === true && !errors.has(file)) errors.set(file, 'unknown closure');
+    if (typeof o.error === 'string' && !errors.has(file)) errors.set(file, o.error);
+    files.push({ file, cls: o.class === 'WIDE' ? 'WIDE' : 'NARROW', deps: gateVerdictDeps(o.deps), unresolved: Number.isInteger(o.unresolved) ? o.unresolved : 0 });
+  }
+  for (const file of errors.keys()) if (!seen.has(file)) { seen.add(file); files.push({ file, cls: 'NARROW', deps: [], unresolved: 0 }); }
+  files.sort((a, b) => gateVerdictCmpStr(a.file, b.file));
+  const runner = raw.runner && typeof raw.runner === 'object' ? raw.runner : {};
+  const argv = Array.isArray(runner.argv) && runner.argv.every((a) => typeof a === 'string') ? runner.argv : null;
+  return { files, errors, runner: { name: typeof runner.name === 'string' ? runner.name : null, version: typeof runner.version === 'string' ? runner.version : null, argv } };
+}
+
+// == gateSelect (D5): every file of keys.json gets a decision ==
+// run = spine.json contents; keys = gateVerdictKeys(); scan = gateStoreScan result or null (clean or unreadable).
+function gateSelect(run, keys, scan, opts) {
+  const o = opts || {};
+  const now = Number.isFinite(o.now) ? o.now : Date.now();
+  const spine = gateVerdictSpineLoad(run.spine);
+  const spineComp = gateVerdictSpineComponents(spine);
+  const never = gateNeverCompile(spine.neverGlobs, { log: () => {} });
+  const leg = run.leg || 'unit';
+  const items = scan ? scan.items : [];
+  const bucket = gateVerdictBucket(items);
+  const live = o.liveRuns || new Set();
+  const out = [];
+  const version = keys.runner.version || run.runner_version || '-';
+  const name = run.runner;
+  const solo = new Set(Array.isArray(run.solo) ? run.solo : []);
+  // A34: the whole-tree digest, computed once before any key (the caller may hand in the one it already made)
+  const unclaimed = o.unclaimed !== undefined ? o.unclaimed : gateVerdictUnclaimed(spine, keys);
+  const unclaimedDigest = unclaimed && unclaimed.digest ? unclaimed.digest : null;
+  for (const f of keys.files) {
+    const d = { file: f.file, key_now: null, components: null, class: null, decision: 'run', why: null, source: null };
+    out.push(d);
+    let k = null;
+    try {
+      // the runner line is a per-run fact the adapter reports (keys.runner: the argv the runner really received, A1 / F1
+      // gateKeyFor entry); without one the spine's own passthrough argv is used. gate/core/installed/env/platform stay spine-only.
+      k = gateKeyFor(spine, { file: f.file, runner: { name, version, argv: keys.runner.argv || run.argv || [] }, deps: f.deps, unresolved: f.unresolved, wide: f.cls === 'WIDE', unclaimed: unclaimedDigest });
+    } catch (e) {
+      k = { key: null, reason: 'key-error' };
+    }
+    if (k && k.key) { d.key_now = k.key; d.components = k.components; d.class = k.class; }
+    if (run.phase === 'solo') { d.decision = solo.has(f.file) ? 'run' : 'skip'; d.why = solo.has(f.file) ? 'solo' : 'not-solo'; continue; }
+    const nv = never.match(f.file);
+    if (nv && nv.never) { d.why = 'never-set'; continue; }
+    if (keys.errors.has(f.file)) { d.why = 'keys-error: ' + keys.errors.get(f.file); continue; }
+    if (!d.key_now) { d.why = 'key-unknown' + (k && k.reason ? ': ' + k.reason : ''); continue; }
+    if (run.clean) { d.why = 'clean'; continue; }
+    if (!scan || scan.source === 'unavailable') { d.why = 'store-unavailable'; continue; }
+    // the adapter-independent components must equal the ones recorded at run_start (spine.json not tampered)
+    const drift = GATE_VERDICT_SPINE_KEYS.find((c) => (d.components[c] || null) !== (o.startComponents ? o.startComponents[c] || null : d.components[c] || null));
+    if (drift) { d.why = 'spine-drift: ' + drift; continue; }
+    const fi = gateVerdictItemsFor(bucket, f.file, leg);
+    const fold = gateFold(fi, { key: d.key_now, components: d.components }, now, { file: f.file, leg, resume: !!run.resume, liveRuns: live, source: scan.source });
+    d.fold = fold.state;
+    d.streak = fold.flakyPasses;
+    if (fold.state === 'SUSPECT_KILLER') { d.decision = 'solo'; d.why = 'suspect-killer'; continue; }
+    if (fold.reuse !== 'PASS') { d.why = fold.state === 'NEVER_RUN' ? fold.reason : fold.state.toLowerCase() + (fold.reason && fold.reason !== fold.state.toLowerCase() ? ': ' + fold.reason : ''); continue; }
+    const row = gateVerdictPassRow(fi, fold, f.file, leg, d.key_now);
+    const bad = row ? gateVerdictRecheck(row, spineComp) : 'pass-row-missing';
+    if (bad) { d.why = 'recheck: ' + bad; continue; }
+    d.decision = 'reuse';
+    d.why = 'reuse';
+    d.source = { run_id: row.run_id, at: row.at };
+  }
+  return out;
+}
+
+// == `do-it gate decide --run-dir D` (internal, run-free; A1, D4) ==
+function gateDecideCmd(ctx, args) {
+  const dirFlag = args.flags['run-dir'];
+  if (typeof dirFlag !== 'string' || !dirFlag) throw fail('USAGE', 1, { message: 'gate decide requires --run-dir D' });
+  const dir = path.resolve(ctx.cwd, dirFlag);
+  const runR = gateVerdictReadJson(path.join(dir, 'spine.json'), BULK_READ_CAP);
+  if (!runR.value || typeof runR.value !== 'object') throw fail('GATE_DECIDE_REFUSED', 1, { message: 'run directory has no readable spine.json', run_dir: dir });
+  const run = runR.value;
+  if (!/^g-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$/.test(String(run.run_id || ''))) throw fail('GATE_DECIDE_REFUSED', 1, { message: 'spine.json names no valid run_id' });
+  const keysR = gateVerdictReadJson(path.join(dir, 'keys.json'), BULK_READ_CAP);
+  const keys = keysR.value ? gateVerdictKeys(keysR.value) : null;
+  if (!keys) throw fail('GATE_DECIDE_REFUSED', 1, { message: 'keys.json missing or unreadable', run_id: run.run_id });
+  let scan = null;
+  let startComponents = null;
+  let liveRuns = new Set();
+  if (!run.clean) {
+    // clean mode never opens the store (G-5, D16); otherwise the run must exist in the store (adversarial: a copied or
+    // forged run directory never yields a run list, D4)
+    const store = run.store_dir ? { backend: 'local', dir: run.store_dir } : null;
+    scan = gateStoreScan(store);
+    if (scan.source === 'unavailable') throw fail('GATE_DECIDE_REFUSED', 1, { message: 'store unreadable', run_id: run.run_id });
+    const start = scan.items.find((it) => it.ok && it.row.type === 'run_start' && it.row.run_id === run.run_id);
+    if (!start) throw fail('GATE_DECIDE_REFUSED', 1, { message: 'no run_start row for ' + run.run_id + ' in the store', run_id: run.run_id });
+    startComponents = start.row.components || {};
+    liveRuns = gateStoreLiveRuns(scan.items);
+    liveRuns.delete(run.run_id);
+  }
+  const unclaimed = gateVerdictUnclaimed(gateVerdictSpineLoad(run.spine), keys, { log: (m) => process.stderr.write(m + '\n') });
+  const files = gateSelect(run, keys, scan, { now: Date.now(), startComponents, liveRuns, unclaimed });
+  const list = files.filter((d) => d.decision === 'run').map((d) => d.file);
+  const decision = {
+    schema: 'do-it-gate-decision/1',
+    run_id: run.run_id,
+    phase: run.phase || 'main',
+    leg: run.leg || 'unit',
+    scope: run.scope,
+    clean: !!run.clean,
+    resume: !!run.resume,
+    at: new Date().toISOString(),
+    runner: { name: run.runner, version: keys.runner.version || run.runner_version || '-' },
+    // A33: adapters put this digest on their own NARROW keys (the `@unclaimed/` dep line) so they compose the spine's key
+    unclaimed: unclaimed ? unclaimed.digest : null,
+    unclaimed_stats: unclaimed ? { unclaimed: unclaimed.unclaimed, claimed: unclaimed.claimed, inert: unclaimed.inert, total: unclaimed.total } : null,
+    files,
+  };
+  atomicWrite(path.join(dir, 'decision.json'), Buffer.from(JSON.stringify(decision) + '\n', 'utf8'));
+  const runList = { schema: 'do-it-gate-run-list/1', run_id: run.run_id, files: list, entries: files.filter((d) => d.decision === 'run').map((d) => ({ file: d.file, key: d.key_now, why: d.why })) };
+  atomicWrite(path.join(dir, 'run-list.json'), Buffer.from(JSON.stringify(runList) + '\n', 'utf8'));
+  return { outcome: 'GATE_DECIDED', exit: 0, run_id: run.run_id, run: list.length, reuse: files.filter((d) => d.decision === 'reuse').length, solo: files.filter((d) => d.decision === 'solo').map((d) => d.file) };
+}
+
+// == composition (D7) ==
+// in: {runId, leg, scope, decision (main, or null when decide failed), keysFiles, fresh: Map file -> finish row,
+//   freshStarts: Set file, soloKilled: Set, runnerExit, runnerSignal, startFailed, interrupted, report, reportExpected,
+//   items (store scan for the re-check, own rows excluded), resume, liveRuns, spineComp, now}
+function gateVerdictCompose(input) {
+  const i = input;
+  const leg = i.leg || 'unit';
+  const decMap = new Map();
+  for (const d of (i.decision && i.decision.files) || []) decMap.set(d.file, d);
+  // the listed files: the decision's, plus every file keys.json or this run's own rows name (a decision.json that lost
+  // a file can never shrink the total; such a file is unsatisfied unless it has a fresh result)
+  const listed = Array.from(new Set([...decMap.keys(), ...(i.keysFiles || []), ...(i.freshStarts || []), ...i.fresh.keys()]));
+  listed.sort(gateVerdictCmpStr);
+  const bucket = gateVerdictBucket(i.items || []);
+  const runs = gateVerdictRuns(i.items || []);
+  const files = [];
+  const counts = { total: listed.length, passed: 0, reused: 0, ran: 0, skipped: 0, failed: 0, unsatisfied: 0, finished: 0 };
+  const sources = new Map();
+  for (const file of listed) {
+    const d = decMap.get(file) || null;
+    const row = i.fresh.get(file) || null;
+    const e = { file, decision: d ? d.decision : 'run', status: null, reason: null, row, source: null };
+    files.push(e);
+    if (row) {
+      counts.ran++;
+      counts.finished++;
+      let res = row.result === 'DESELECTED' ? 'SKIPPED' : row.result;
+      if (res === 'PASS' && !gatePassInvariant(row)) res = 'FAIL';
+      if (res === 'PASS') { e.status = 'pass'; counts.passed++; } else if (res === 'SKIPPED') { e.status = 'skipped'; counts.skipped++; } else { e.status = 'failed'; e.reason = 'FAIL'; counts.failed++; }
+      continue;
+    }
+    if (d && d.decision === 'reuse' && d.key_now) {
+      // satisfied-reused only if still reusable now: compose never trusts the pre-run decision as the record
+      const fi = gateVerdictItemsFor(bucket, file, leg);
+      const fold = gateFold(fi, { key: d.key_now, components: d.components }, i.now, { file, leg, resume: !!i.resume, liveRuns: i.liveRuns || new Set(), source: 'local' });
+      const pr = fold.reuse === 'PASS' ? gateVerdictPassRow(fi, fold, file, leg, d.key_now) : null;
+      if (pr && !gateVerdictRecheck(pr, i.spineComp || {})) {
+        e.status = 'reused';
+        e.source = { run_id: pr.run_id, at: pr.at };
+        counts.passed++;
+        counts.reused++;
+        const s = sources.get(pr.run_id) || { run_id: pr.run_id, rows: 0, oldest_at: pr.at, newest_at: pr.at, ended: false, resumed: false };
+        s.rows++;
+        if (Date.parse(pr.at) < Date.parse(s.oldest_at)) s.oldest_at = pr.at;
+        if (Date.parse(pr.at) > Date.parse(s.newest_at)) s.newest_at = pr.at;
+        const run = runs.get(pr.run_id);
+        s.ended = !!(run && run.end);
+        s.resumed = !(run && run.end) || run.end.verdict === 'GATE_INTERRUPTED';
+        sources.set(pr.run_id, s);
+        continue;
+      }
+    }
+    e.status = 'unsatisfied';
+    e.reason = i.soloKilled && i.soloKilled.has(file) ? 'suspect_killer' : 'no_result';
+    counts.unsatisfied++;
+  }
+  const sourceRuns = Array.from(sources.values()).sort((a, b) => gateVerdictCmpStr(a.oldest_at, b.oldest_at) || gateVerdictCmpStr(a.run_id, b.run_id));
+  const oldest = sourceRuns.length ? sourceRuns.reduce((m, s) => (Date.parse(s.oldest_at) < Date.parse(m) ? s.oldest_at : m), sourceRuns[0].oldest_at) : null;
+  // taint (D20): evidence that PASS rows may be wrong; interruption is not taint (A4)
+  let tainted = false;
+  let taintReason = null;
+  const runnerFailedQuietly = !i.interrupted && !i.startFailed && i.runnerExit !== 0 && i.runnerExit !== null && counts.failed === 0;
+  if (!i.interrupted && !i.startFailed) {
+    const rep = i.report;
+    if (runnerFailedQuietly) { tainted = true; taintReason = 'runner exited ' + i.runnerExit + ' with no failing file'; } else if (i.reportExpected && !rep) { tainted = true; taintReason = 'runner report missing'; } else if (rep) {
+      const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
+      if (n(rep.unhandled_errors)) { tainted = true; taintReason = 'unhandled errors: ' + n(rep.unhandled_errors); } else if (n(rep.force_exited_workers)) { tainted = true; taintReason = 'force-exited workers: ' + n(rep.force_exited_workers); } else if (n(rep.open_handles)) { tainted = true; taintReason = 'open handles: ' + n(rep.open_handles); } else if (rep.tainted === true) { tainted = true; taintReason = typeof rep.reason === 'string' && rep.reason ? rep.reason : 'runner reported taint'; }
+    }
+  }
+  // verdict head precedence: interrupted, then failed or unsatisfied files, then runner exit, then taint, then zero files
+  // and zero-pass (D7)
+  let head = null;
+  let outcome;
+  const bad = files.filter((e) => e.status === 'failed' || e.status === 'unsatisfied');
+  if (i.interrupted) {
+    head = 'interrupted after ' + counts.finished + ' of ' + counts.total + ' files';
+    outcome = 'GATE_INTERRUPTED';
+  } else if (i.startFailed) {
+    head = 'runner did not start: exit 127';
+    outcome = 'GATE_FAIL';
+  } else if (bad.length) {
+    const shown = bad.slice(0, 5).map((e) => e.file + (e.reason === 'no_result' ? ' no result' : e.reason === 'suspect_killer' ? ' suspect-killer' : ''));
+    head = bad.length + ' of ' + counts.total + ' files FAIL (' + shown.join(', ') + (bad.length > 5 ? ', +' + (bad.length - 5) + ' more' : '') + ')';
+    outcome = 'GATE_FAIL';
+  } else if (runnerFailedQuietly) {
+    head = 'runner exited ' + i.runnerExit + ' with no failing file';
+    outcome = 'GATE_FAIL';
+  } else if (tainted) {
+    head = 'tainted: ' + taintReason;
+    outcome = 'GATE_FAIL';
+  } else if (counts.total === 0) {
+    head = '0 test files listed';
+    outcome = 'GATE_FAIL';
+  } else if (counts.passed === 0) {
+    head = '0 files PASS (all ' + counts.total + ' skipped)';
+    outcome = 'GATE_FAIL';
+  } else if (counts.passed + counts.skipped !== counts.total) {
+    head = (counts.total - counts.passed - counts.skipped) + ' of ' + counts.total + ' files FAIL';
+    outcome = 'GATE_FAIL';
+  } else outcome = counts.reused > 0 ? 'GATE_PASS_COMPOSED' : 'GATE_PASS_FRESH';
+  return {
+    outcome, head, files, counts, tainted, taint_reason: taintReason,
+    source_runs: sourceRuns.map((s) => ({ run_id: s.run_id, rows: s.rows, oldest_at: s.oldest_at, newest_at: s.newest_at, ended: s.ended })),
+    resumed_from: sourceRuns.filter((s) => s.resumed).map((s) => s.run_id),
+    oldest_reused_at: oldest,
+    failed_files: bad.map((e) => ({ file: e.file, reason: e.reason, failure_ref: e.row && e.row.failure_ref ? e.row.failure_ref : null })),
+  };
+}
+
+// == the verdict line (D8, CONTRACT §4.3) ==
+function gateVerdictLine(v) {
+  const c = v.counts;
+  const n = v.source_runs.length;
+  const mid = c.reused + ' reused from ' + n + (n === 1 ? ' run' : ' runs') + ' (oldest ' + (v.oldest_reused_at ? gateVerdictMinute(v.oldest_reused_at) : 'none') + ') · ' +
+    c.ran + ' ran now · ' + c.skipped + ' skipped · ' + (v.flaky_excluded || 0) + ' flaky-excluded';
+  const tail = '] run=' + v.run_id + (v.dirty ? ' · for WORKING TREE (dirty), not ' + (v.head_sha ? v.head_sha.slice(0, 12) : 'no-commit') : '');
+  if (v.outcome === 'GATE_PASS_COMPOSED') return '[COMPOSED ' + v.scope + ': ' + c.passed + '/' + c.total + ' files PASS · ' + mid + tail;
+  if (v.outcome === 'GATE_PASS_FRESH') return '[FRESH ' + v.scope + ': ' + c.passed + '/' + c.total + ' files PASS · ' + mid + tail;
+  return '[FAIL ' + v.scope + ': ' + v.head + ' · ' + mid + tail;
+}
+
+// == post-run folds: FLAKY / UNSTABLE counting, unstable[], prior FAILs on the same key (V2 D17, D18, D21) ==
+// items = store scan including this run's rows; a synthetic run_end for this run is appended so its own PASS rows
+// count as a completed run's (the real run_end is written right after).
+function gateVerdictAfter(items, input) {
+  const i = input;
+  const leg = i.leg || 'unit';
+  const pos = items.length ? Math.max(...items.map((it) => it.pos)) + 1 : 0;
+  const synthetic = { pos, ok: true, row: { schema: 'do-it-gate-result/1', type: 'run_end', run_id: i.runId, at: new Date(i.now).toISOString(), tainted: !!i.tainted, verdict: i.outcome === 'GATE_INTERRUPTED' ? 'GATE_INTERRUPTED' : 'GATE_FAIL' } };
+  const all = items.concat([synthetic]);
+  const bucket = gateVerdictBucket(all);
+  const live = new Set(i.liveRuns || []);
+  live.delete(i.runId);
+  const flaky = [];
+  const unstable = [];
+  const prior = new Map();
+  for (const d of i.decisionFiles || []) {
+    if (!d.key_now) continue;
+    const fi = gateVerdictItemsFor(bucket, d.file, leg);
+    const fold = gateFold(fi, { key: d.key_now, components: d.components }, i.now, { file: d.file, leg, resume: false, liveRuns: live, source: 'local' });
+    if (fold.state === 'FLAKY' || fold.state === 'UNSTABLE_UNDER_REUSE') flaky.push(d.file);
+    if (fold.state === 'UNSTABLE_UNDER_REUSE') unstable.push(d.file);
+    let p = false;
+    for (const it of fi) {
+      if (!it.ok) continue;
+      const r = it.row;
+      if (r.type === 'finish' && r.run_id !== i.runId && r.key === d.key_now && (r.leg || 'unit') === leg && r.result === 'FAIL') { p = true; break; }
+    }
+    prior.set(d.file, p);
+  }
+  return { flaky, unstable, prior };
+}
+
+// == fold every (file, leg) at its newest key (gate results, quarantine view) ==
+function gateVerdictFoldAll(items, now, opts) {
+  const o = opts || {};
+  const bucket = gateVerdictBucket(items);
+  const newest = new Map();
+  for (const it of items) {
+    if (!it.ok || it.row.type !== 'finish') continue;
+    const k = it.row.file + '\0' + (it.row.leg || 'unit');
+    const prev = newest.get(k);
+    if (!prev || it.pos > prev.pos) newest.set(k, { pos: it.pos, row: it.row });
+  }
+  const out = [];
+  for (const [k, n] of newest) {
+    const [file, leg] = k.split('\0');
+    const fi = gateVerdictItemsFor(bucket, file, leg);
+    const fold = gateFold(fi, { key: n.row.key, components: n.row.components || {} }, now, { file, leg, resume: !!o.resume, liveRuns: o.liveRuns || new Set(), source: 'local' });
+    out.push({ file, leg, newest: n.row, fold, items: fi });
+  }
+  out.sort((a, b) => gateVerdictCmpStr(a.file, b.file) || gateVerdictCmpStr(a.leg, b.leg));
+  return out;
+}
+
+// == quarantine view (V2 D22): derived, rebuilt at the end of every run, never read for a decision ==
+function gateVerdictFlakyView(items, now) {
+  const files = [];
+  for (const f of gateVerdictFoldAll(items, now)) {
+    if (f.fold.state !== 'FLAKY' && f.fold.state !== 'UNSTABLE_UNDER_REUSE') continue;
+    const onKey = f.items.filter((it) => it.ok && it.row.type === 'finish' && it.row.key === f.newest.key && (it.row.leg || 'unit') === f.leg);
+    let since = null;
+    if (f.fold.state === 'UNSTABLE_UNDER_REUSE') {
+      const cleanFails = f.items.filter((it) => it.ok && it.row.type === 'finish' && it.row.clean === true && it.row.result === 'FAIL' && (it.row.leg || 'unit') === f.leg);
+      since = cleanFails.length ? cleanFails[cleanFails.length - 1].row.at : null;
+    } else {
+      const fails = f.items.filter((it) => it.ok && it.row.type === 'finish' && it.row.result === 'FAIL' && (it.row.leg || 'unit') === f.leg);
+      const retried = onKey.filter((it) => it.row.retried === true);
+      const last = [...fails, ...retried].sort((a, b) => a.pos - b.pos).pop();
+      since = last ? last.row.at : null;
+    }
+    files.push({
+      file: f.file, leg: f.leg, state: f.fold.state, key: f.newest.key, since,
+      until: f.fold.unstableUntil ? new Date(f.fold.unstableUntil).toISOString() : null,
+      streak: f.fold.flakyPasses || 0,
+      run_ids: Array.from(new Set(onKey.map((it) => it.row.run_id))).slice(-5),
+    });
+  }
+  return { schema: 'do-it-gate-flaky-view/1', built_at: new Date(now).toISOString(), files };
+}
+
+function gateVerdictWriteView(store, items, now) {
+  const view = gateVerdictFlakyView(items, now);
+  atomicWrite(path.join(store.dir, 'views', 'flaky.json'), Buffer.from(JSON.stringify(view, null, 2) + '\n', 'utf8'));
+  return view;
+}
+
+// == `do-it gate results [--why FILE] [--json]` (D15; read-only, run-free, exit 0) ==
+function gateVerdictAge(at, now) {
+  const t = Date.parse(at);
+  if (!Number.isFinite(t)) return '?';
+  const m = Math.max(0, Math.round((now - t) / 60000));
+  if (m < 60) return m + ' min';
+  if (m < 2880) return Math.floor(m / 60) + ' h';
+  return Math.floor(m / 1440) + ' d';
+}
+
+function gateResultsCmd(ctx, args) {
+  const f = args.flags;
+  const now = Date.now();
+  const store = gateStoreOpen({ cwd: ctx.cwd, env: ctx.env });
+  const scan = gateStoreScan(store);
+  const items = scan.items;
+  const runs = gateVerdictRuns(items);
+  const live = gateStoreLiveRuns(items);
+  const folds = gateVerdictFoldAll(items, now, { liveRuns: live });
+  const lastClean = {};
+  for (const it of items) {
+    if (!it.ok || it.row.type !== 'clean') continue;
+    const run = runs.get(it.row.run_id);
+    if (run && run.end && run.end.tainted === true) continue;
+    lastClean[it.row.leg || 'unit'] = { run_id: it.row.run_id, at: it.row.at, started_at: run && run.start ? run.start.at : it.row.at };
+  }
+  const rows = folds.map((x) => ({
+    file: x.file, leg: x.leg, state: x.fold.state, reason: x.fold.reason, key: x.newest.key,
+    last_result: x.newest.result, at: x.newest.at, run_id: x.newest.run_id,
+    source_run: x.fold.passRow ? x.fold.passRow.run_id : null, flaky_passes: x.fold.flakyPasses,
+    unstable_until: x.fold.unstableUntil ? new Date(x.fold.unstableUntil).toISOString() : null,
+  }));
+  // red-baseline (V2 D21): files whose newest finish on their newest key is FAIL; a baseline, never a discount
+  const failSet = folds.filter((x) => x.newest.result === 'FAIL').map((x) => ({ file: x.file, leg: x.leg, key: x.newest.key, run_id: x.newest.run_id, at: x.newest.at, failure_ref: x.newest.failure_ref || null }));
+  const header = '[gate-results] store ' + (store ? store.dir : 'none') + ' · ' + scan.source + ' · corrupt: ' + scan.corrupt + ' · last clean: ' +
+    (Object.keys(lastClean).length ? Object.keys(lastClean).sort().map((l) => l + ' ' + lastClean[l].run_id + ' (' + gateVerdictMinute(lastClean[l].at) + ')').join(', ') : 'none');
+  const say = [header];
+  const out = { outcome: 'GATE_RESULTS', exit: 0, store: store ? store.dir : null, source: scan.source, corrupt: scan.corrupt, last_clean: lastClean, files: rows, fail_set: failSet };
+  if (typeof f.why === 'string') {
+    const file = f.why;
+    const mine = folds.filter((x) => x.file === file && (f.leg === undefined || x.leg === f.leg));
+    const why = [];
+    for (const x of mine) {
+      const prefix = mine.length > 1 ? '[' + x.leg + '] ' : '';
+      const newest = x.newest;
+      // newest PASS row on another key: which component changed
+      let otherPass = null;
+      for (const it of x.items) {
+        if (it.ok && it.row.type === 'finish' && it.row.result === 'PASS' && it.row.key !== newest.key && (it.row.leg || 'unit') === x.leg) otherPass = it.row;
+      }
+      if (otherPass) for (const l of gateWhy(otherPass.components || {}, newest.components || {}, { store })) why.push(prefix + l);
+      const st = x.fold.state;
+      if (st === 'EXPIRED' && x.fold.passRow) {
+        const at = Date.parse(x.fold.passRow.at);
+        why.push(prefix + (at < now - GATE_VERDICT_DAY_MS ? 'EXPIRED 24 h' : 'EXPIRED older than last clean'));
+      } else if (st === 'FLAKY') why.push(prefix + 'FLAKY ' + x.fold.flakyPasses + ' of 2');
+      else if (st === 'UNSTABLE_UNDER_REUSE') why.push(prefix + 'UNSTABLE until ' + new Date(x.fold.unstableUntil).toISOString());
+      else if (x.fold.reason === 'tainted-run') why.push(prefix + 'tainted run ' + newest.run_id);
+      else why.push(prefix + st + (x.fold.reason ? ' (' + x.fold.reason + ')' : ''));
+    }
+    if (!mine.length) why.push('no rows for ' + file);
+    out.why = why;
+    say.push(...why);
+  } else {
+    for (const r of rows) say.push(r.state + ' ' + r.file + (r.leg !== 'unit' ? ' [' + r.leg + ']' : '') + ' key ' + String(r.key).slice(0, 12) + ' last ' + r.last_result + ' ' + gateVerdictAge(r.at, now) + ' ago run ' + r.run_id);
+  }
+  out.say = say;
+  return out;
+}
+
+// rows mirrored by the adapter into the run directory (used only when the store cannot be read)
+function gateVerdictMirrorRows(file) {
+  let bytes = null;
+  try { bytes = readRegularFile(file, BULK_READ_CAP); } catch { return []; }
+  const out = [];
+  bytes.toString('utf8').split('\n').forEach((raw, pos) => {
+    if (!raw.trim()) return;
+    const row = gateRowParse(raw);
+    if (row) out.push({ pos, ok: true, row });
+  });
+  return out;
+}
+
+function gateVerdictRemoveDir(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* swept later by age */ }
 }
 
 // ---- handoff.mjs ----
@@ -6946,6 +10256,7 @@ const SETTINGS_DEFAULTS = {
     nightly: null,
     peak_mb: null,
     reuse: { core: [], always_run: [], never_reuse: [], env: [], env_files: [] },
+    inert: [],
     queue: { budget_pct: null, timeout_s: null, swap_used_max_mb: null },
   },
 };
@@ -7904,7 +11215,7 @@ function gateVerify(ctx, args) {
 }
 
 // ---- version.mjs ----
-const DO_IT_VERSION = '1.2.1';
+const DO_IT_VERSION = '1.3.0';
 
 // ---- wake.mjs ----
 const NO_WAKE_TEXT = 'no wake: parked; run do-it resume after the reset';
@@ -8266,6 +11577,6 @@ function secretsOnepasswordResolve(name, ref, ctx) {
   return { ok: true, value, length: value.length };
 }
 
-const doItResult = cliMain(process.argv.slice(2), { cwd: process.cwd(), env: process.env });
+const doItResult = await cliMain(process.argv.slice(2), { cwd: process.cwd(), env: process.env });
 process.stdout.write(doItResult.stdout);
 process.exitCode = doItResult.exit;

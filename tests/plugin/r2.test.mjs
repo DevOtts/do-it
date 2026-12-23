@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { PRE_COMPANIONS_COMMIT, baselineCompanionsRoot, preMergeSiblings } from '../lib/pre-merge-siblings.mjs';
 import { tmpdir } from 'node:os';
 
+// a do-it session exports it; inherited, it would send these runs (and their install record) to a real checkout
+delete process.env.DO_IT_PROJECT_DIR;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const EVID = join(ROOT, 'tests/plugin/evidence');
 const SIBLINGS = process.env.DO_IT_SIBLINGS ?? resolve(ROOT, '../../..');
@@ -51,7 +53,7 @@ test('T-R2-03 marketplace entry shape', () => {
   const own = m.plugins.filter((p) => p.name === 'do-it');
   assert.equal(own.length, 1);
   assert.equal(own[0].source, './plugins/do-it');
-  assert.equal(own[0].version, '1.2.1');
+  assert.equal(own[0].version, '1.3.0');
   for (const p of m.plugins.filter((x) => x.name !== 'do-it')) {
     // git-subdir: the host installs only plugins/<name>, so the plugin's own hooks and every skill load
     // (a whole-repo github source loads the root SKILL.md only).
