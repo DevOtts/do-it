@@ -1,6 +1,6 @@
 {
   "host": "codex",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "display": "Codex",
   "level": "supported",
   "note": "sequential passes, Markdown owner pack, park instead of wake",

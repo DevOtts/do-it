@@ -1,7 +1,7 @@
 checkpoint: CP-01
 round: 2
 verdict: PASS
-tree: /Users/macbook/Workspace/Devotts/do-it/.worktrees/rtg-int, branch rtg/integration @ 39ce5a9
+tree: <do-it>/.worktrees/rtg-int, branch rtg/integration @ 39ce5a9
 reviewer: independent (built none of this code); experiments ran in a temp copy, cleaned up
 
 Why FAIL: one MEDIUM (F-1, a G-7 stale-reuse hole opened by builder amendment AM-F1-c). Everything else passes.

@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { gateKeyFor } from '../../src/gate-fingerprint.mjs';
 import { cleanupTmp, mutantCopy, tmpStore } from './g1-helpers.mjs';
-import { FIX_ADAPTERS, changed, fpRepo, keysOf, spineOf, write } from './f1-helpers.mjs';
+import { CLAIMS_PINNED, FIX_ADAPTERS, changed, fpRepo, keysOf, spineOf, write } from './f1-helpers.mjs';
 
 after(cleanupTmp);
 
@@ -38,7 +38,7 @@ test('T-F1-03 G-7 H7: every CORE edit changes every key; an unrelated edit chang
     if (!mod) return keysOf(spineOf(repo, { store, reuse }), SPECS);
     const sp = mod.gateFpSpine({ repo: repo.dir, runner: 'jest', env: repo.env, store, reuse, adaptersDir: FIX_ADAPTERS, log: () => {} });
     const out = {};
-    for (const f of SPECS) out[f] = mod.gateKeyFor(sp, { file: f, runner: { name: 'jest', version: '29.7.0', argv: [] }, deps: [] });
+    for (const f of SPECS) out[f] = mod.gateKeyFor(sp, { file: f, runner: { name: 'jest', version: '29.7.0', argv: [] }, deps: [], unclaimed: CLAIMS_PINNED });
     return out;
   };
   const base = keys();

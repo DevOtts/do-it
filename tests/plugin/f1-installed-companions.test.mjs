@@ -25,6 +25,7 @@ const run = (x, args) => {
   const env = { ...process.env, HOME: x.home };
   delete env.DO_IT_HOME;
   delete env.DO_IT_BIN_DIR;
+  delete env.DO_IT_PROJECT_DIR; // a do-it session exports it, and it would point the run back at a real checkout
   return spawnSync(process.execPath, [join(x.plugin, 'scripts/do-it.mjs'), ...args], { cwd: x.cwd, encoding: 'utf8', env });
 };
 

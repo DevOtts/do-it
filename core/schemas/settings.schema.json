@@ -101,6 +101,7 @@
             "env_files": { "type": "array", "items": { "type": "string" } }
           }
         },
+        "inert": { "type": "array", "items": { "type": "string" } },
         "queue": {
           "type": "object",
           "additionalProperties": false,

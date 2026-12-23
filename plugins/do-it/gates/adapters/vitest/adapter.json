@@ -1,0 +1,29 @@
+{
+  "runner": "vitest",
+  "version": 1,
+  "files": [
+    "reporter.mjs",
+    "select.mjs",
+    "closure.mjs",
+    "common.mjs"
+  ],
+  "command": [
+    "{node}",
+    "node_modules/vitest/vitest.mjs",
+    "run"
+  ],
+  "inject": [
+    "--reporter={adapter}/reporter.mjs",
+    "--passWithNoTests"
+  ],
+  "solo": [
+    "--no-file-parallelism"
+  ],
+  "select": [
+    "{node}",
+    "{adapter}/select.mjs"
+  ],
+  "manifest_env": "DO_IT_GATE_MANIFEST",
+  "decide_env": "DO_IT_GATE_DECIDE",
+  "note": "vitest has no selection hook: gate run calls `select` before the runner (same arguments after `--` as the runner gets), appends its stdout (one path per line) as the runner's file filters, and starts no runner when it prints nothing; a non-zero select exit runs the runner unfiltered. --reporter replaces the project's reporters: a project that keeps its own list adds reporter.mjs to test.reporters and drops that inject entry. The reporter finds the run directory through DO_IT_GATE_MANIFEST."
+}

@@ -19,11 +19,15 @@ steps:
     type: persona
     persona: builder
     needs: [owner-decisions]
+  - id: gate-train
+    type: code
+    adapter: gate-train
+    needs: [execute-waves]
   - id: ledger-check
     type: code
     adapter: drain-ledger-check
     on_limit: UNACCOUNTED_CARD
-    needs: [execute-waves]
+    needs: [gate-train]
   - id: conclude
     type: persona
     persona: concluder

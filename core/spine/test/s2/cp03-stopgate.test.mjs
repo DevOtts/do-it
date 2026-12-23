@@ -88,7 +88,7 @@ function legacyFeatureBoard(repo, allDone) {
   const probe = start(repo, 'probe');
   assert.equal(real(repo, ['next', '--run', probe]).out.wave, 'intake');
   const ids = readJson(flFile(repo)).rows.map((r) => r.id);
-  assert.equal(ids.length, 10, 'the feature preset has 10 steps: ' + ids.join(','));
+  assert.equal(ids.length, 11, 'the feature preset has 11 steps: ' + ids.join(','));
   fs.rmSync(runDirOf(repo, probe), { recursive: true, force: true }); // the 1.0.x run is gone; its rows stay
   writeJson(flFile(repo), { rows: ids.map((id) => ({ id, kind: 'wave', state: allDone || id !== 'verify' ? 'DONE' : 'OPEN', evidence: 'legacy', owner_question: null, reason: null, archived_to: null })) });
   return ids;
@@ -103,7 +103,7 @@ test('CP03 R2-S1-H3 a 1.1 run on a 1.0.x board seeds its own rows, starts at int
   assert.equal(n.out.wave, 'intake', 'the new run does not follow the old run\'s row states: ' + n.stdout);
   const rows = readJson(flFile(repo)).rows;
   assert.deepEqual(rows.filter((r) => r.run_id === b).map((r) => r.id), ids, 'B seeded its own 10 rows');
-  assert.equal(rows.filter((r) => !r.run_id).length, 10, 'the legacy rows are left as they were, unadopted');
+  assert.equal(rows.filter((r) => !r.run_id).length, 11, 'the legacy rows are left as they were, unadopted');
   assert.ok(rows.filter((r) => !r.run_id).every((r) => r.id === 'verify' ? r.state === 'OPEN' : r.state === 'DONE'));
   const stop = hookStop(repo, 'sess-B');
   assert.equal(stop.code, 1, stop.stdout);
@@ -111,7 +111,7 @@ test('CP03 R2-S1-H3 a 1.1 run on a 1.0.x board seeds its own rows, starts at int
   assert.equal(stop.out.owned, true);
   assert.equal(stop.out.run_id, b);
   assert.deepEqual(stop.out.open, ids);
-  assert.match(stop.out.board, /0 of 10 closed/);
+  assert.match(stop.out.board, /0 of 11 closed/);
 });
 
 test('CP03 R2-S1-H3 a 1.0.x board with every row DONE does not make a new run\'s finish line reached', () => {
@@ -264,7 +264,7 @@ test('CP03 R2-S1-H4 a newer owned run with no open rows does not hide an older o
   const repo = mkRepo();
   // the reviewer's replay
   const a1 = start(repo, 'sess-A');
-  assert.equal(real(repo, ['next', '--run', a1]).out.wave, 'intake'); // 10 OPEN rows
+  assert.equal(real(repo, ['next', '--run', a1]).out.wave, 'intake'); // 11 OPEN rows
   const a2 = startNoPreset(repo, 'sess-A'); // INTAKE, no rows
   editState(repo, a2, (st) => { st.created_at = '2999-01-01T00:00:00.000Z'; }); // a2 is certainly the newer run
   const r = hookStop(repo, 'sess-A');

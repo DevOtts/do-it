@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 — 2026-12-23
+Resumable test gates: a gate that was killed, or that failed, resumes instead of starting over. Built for jest, vitest and pytest.
+
+- `do-it gate run --scope S --runner jest|vitest|pytest [--resume] [--clean] -- <command>` records each test file's result as it finishes and prints one verdict line that says how many files were reused, from which runs, and how many ran now. `gate results --why FILE` names what made a file run again.
+- **What is reused:** on an unchanged tree, every file that passed. Files that failed, were skipped or are flaky run again. On one real vitest suite of 843 files, the second run reused 836 and ran 7 (131 s, then 5 s). On one real pytest suite of 958 files it reused 922 and ran 36 (294 s, then 70 s). For jest only one folder of 68 files was measured (64 reused, 93 s, then 51 s); a full jest suite was not.
+- **What is not reused:** any other change reruns the whole leg: a commit, an uncommitted edit, a new file that is not git-ignored, a submodule checkout, a git-ignored `.env*` file. This release does not save time between commits. Rerunning only the tests an edit affects is deferred to 1.4: a narrower rule was built, and review showed it could reuse an outdated PASS in ordinary code.
+- `gates.inert` (project settings, empty by default): globs of files that no test reads, for example `docs/**`. Editing them keeps the reuse. It is your assertion; a wrong glob can hide a failure until the nightly run.
+- **What the gate cannot see:** git-ignored files not named `.env*`, `.env*` files inside a wholly ignored directory, files under `.do-it/` or `.worktrees/`, files outside the repository, environment variables not listed in `gates.reuse.env`, services and databases, and edits made while a run is in progress. The nightly clean run never reuses results and is the safety net, so declare `gates.nightly`.
+- A git repository inside yours that is neither ignored nor a submodule is tracked by its commit and local edits. If it has no commit yet, or holds another repository, nothing is reused and the run warns `submodule-unknown`; add the folder to `.gitignore` to fix it.
+- `do-it gate queue -- <command>` admits heavy gates on this machine by available memory, first come first served, and cleans up the process group it started. `gate queue --status` shows who is running and who waits. Known limit: it waits while macOS reports memory pressure "warn", which can also happen when only swap is full; `gate run` goes through the same queue.
+- Stages: `gates.on_push`, `gates.on_train_complete` and `gates.nightly` declare the commands for `do-it gate push`, `gate train` and `gate nightly`. A stage with no command prints a visible skip line. `gate schedule --print` prints a nightly schedule and never installs it.
+- `do-it gate train --check-tree SHA` tells a deploy whether that exact tree passed the train gate. The `gate-train` step of a run closes only through `gate train`.
+- Companion pins are unchanged from 1.2.1.
+
 ## 1.2.1 — 2026-12-17
 Pins conclude-it 2.4.1: `do-it migrate --ledger` now converts every index format found in real ledgers (repo-root-prefixed links, list-format indexes, mixed table + list) without broken links or duplicate entries, and `conclude-it ledger convert --repair` fixes an index written by 2.4.0.
 

@@ -1,0 +1,27 @@
+{
+  "runner": "pytest",
+  "version": 1,
+  "files": [
+    "do_it_gate.py"
+  ],
+  "command": [
+    "python3",
+    "-m",
+    "pytest"
+  ],
+  "inject": [
+    "-p",
+    "do_it_gate"
+  ],
+  "solo": [
+    "-n",
+    "0"
+  ],
+  "env": {
+    "PYTHONPATH": "{adapter}",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "manifest_env": "DO_IT_GATE_MANIFEST",
+  "decide_env": "DO_IT_GATE_DECIDE",
+  "note": "env: gate run puts {adapter} on PYTHONPATH (prepended to any existing value) so `-p do_it_gate` imports in the controller and in every xdist worker; the manifest reaches the plugin through DO_IT_GATE_MANIFEST or --do-it-manifest. solo needs pytest-xdist (-n 0); a project without xdist drops it. A project that runs its own command (.venv/bin/python -m pytest) passes it after `--`."
+}

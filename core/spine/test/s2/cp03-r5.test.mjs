@@ -63,7 +63,7 @@ test('CP03 R5-S1-H9 a deploy-legs result never takes a run to FAILED without a r
   }
   const hook = hookStop(repo, 'dpi-s');
   assert.equal(hook.out.outcome, 'STOP_REFUSED', hook.stdout);
-  assert.equal(hook.out.open.length, 10, 'the board still has 10 open rows');
+  assert.equal(hook.out.open.length, 11, 'the board still has 11 open rows');
 });
 
 test('CP03 R5-S1-H9 a deploy that really failed records FAILED with its cause; escalate then goes through an owner-pack question', () => {

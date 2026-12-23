@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 import { gateFold } from '../../src/gate-results.mjs';
 import { gateKeyFor, gateNeverCompile, gateReuseDecision } from '../../src/gate-fingerprint.mjs';
 import { NOW, cleanupTmp, comps, hex, rowsToItems, streamRows, tmpStore } from './g1-helpers.mjs';
-import { fpRepo, spineOf, write } from './f1-helpers.mjs';
+import { CLAIMS_PINNED, fpRepo, spineOf, write } from './f1-helpers.mjs';
 
 after(cleanupTmp);
 
@@ -47,7 +47,7 @@ test('T-F1-10 H6 WIDE readers carry the tree; a tree edit or a new untracked fil
   const entries = [
     ['src/a.spec.ts', []], ['src/b.spec.ts', ['src/mod.ts']], ['src/c.spec.ts', []], ['tests/t_x.py', []],
   ];
-  const keys = (sp) => Object.fromEntries(entries.map(([f, deps]) => [f, gateKeyFor(sp, { file: f, deps })]));
+  const keys = (sp) => Object.fromEntries(entries.map(([f, deps]) => [f, gateKeyFor(sp, { file: f, deps, unclaimed: CLAIMS_PINNED })]));
   const sp0 = spineOf(repo, { store });
   const k0 = keys(sp0);
   for (const f of ['src/a.spec.ts', 'src/b.spec.ts', 'tests/t_x.py']) {

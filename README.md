@@ -143,6 +143,12 @@ Commands: `init start next record gate answer handoff resume park status meter d
 
 Everything lives in plain files under `.do-it/`: `settings.json`, `finish-line.json`, and per run a `state.json`, `ledger.json`, `events.jsonl`, `token-meter.jsonl` and `owner-pack.json`. Credentials are references only; values never enter a brief, a log or a pack.
 
+### Resumable test gates
+
+`do-it gate run --scope push --runner vitest` (or `jest`, `pytest`) records every test file's result as it finishes. Run it again on the same tree, after a crash, a failure or a stage hand-off, and the files that passed are reused; only the rest run. The verdict line always says how many were reused.
+
+Any other change to the tree reruns everything, so this saves time on reruns, not between commits. List files no test reads in `gates.inert` to leave them out. Declare `gates.nightly` too: that run never reuses results and catches what the gate cannot see, such as services or files outside the repository.
+
 ### Where files go
 
 Every stage of the family keeps its files in one `.do-it/` folder at the project's main checkout, so all worktrees share it:
@@ -297,7 +303,7 @@ do-it/
 
 ## Status
 
-Version 1.2.1. The first stable release was 1.0.0.
+Version 1.3.0. The first stable release was 1.0.0.
 
 In it: the spine and its commands, five presets, ten personas, the token meter, the owner pack with three renderers, the review-loop convergence controller, adapters for Claude Code, Codex, OpenCode and Engine, the plugin and marketplace, the review-it checkpoint policy enforced from `READINESS.json` at the finish line, and the fixtures that back the claims above.
 

@@ -20,7 +20,7 @@ const FULL = {
   reuse: { core: ['jest.config.js'], always_run: ['a.spec.ts'], never_reuse: ['b.spec.ts'], env: ['MONGO_URL'], env_files: ['.env.test'] },
   queue: { budget_pct: 60, timeout_s: 14400, swap_used_max_mb: null },
 };
-const NULL_BLOCK = { on_push: null, on_train_complete: null, nightly: null, peak_mb: null, reuse: { core: [], always_run: [], never_reuse: [], env: [], env_files: [] }, queue: { budget_pct: null, timeout_s: null, swap_used_max_mb: null } };
+const NULL_BLOCK = { on_push: null, on_train_complete: null, nightly: null, peak_mb: null, reuse: { core: [], always_run: [], never_reuse: [], env: [], env_files: [] }, inert: [], queue: { budget_pct: null, timeout_s: null, swap_used_max_mb: null } };
 
 test('T-S1-01 no gates block: doctor lists three [skip] stages and exits 0', () => {
   const repo = mkRepo();
@@ -82,12 +82,13 @@ test('T-S1-06 unknown and invalid --set values fail loudly', () => {
   assert.equal(b.out.errors[0].pointer, '/gates/on_push');
 });
 
-test('T-S1-07 a fresh repository has twelve null/empty default gates leaves', () => {
+test('T-S1-07 a fresh repository has thirteen null/empty default gates leaves (A33 adds gates.inert)', () => {
   const repo = mkRepo();
   const r = unit(repo, ['doctor']);
   assert.equal(r.code, 0);
   const g = gatesOf(r.out);
-  assert.equal(g.length, 12);
+  assert.equal(g.length, 13);
+  assert.deepEqual(entry(r.out, 'gates.inert').value, []);
   assert.ok(g.every((e) => e.source === 'default'));
   for (const k of ['on_push', 'on_train_complete', 'nightly', 'peak_mb', 'queue.budget_pct', 'queue.timeout_s', 'queue.swap_used_max_mb']) assert.equal(entry(r.out, 'gates.' + k).value, null, k);
   for (const k of ['core', 'always_run', 'never_reuse', 'env', 'env_files']) assert.deepEqual(entry(r.out, 'gates.reuse.' + k).value, [], k);
@@ -160,14 +161,14 @@ test('T-S1-11 a spaceless token in a gate command is a secret; a command line is
 
 test('T-S1-12 no gates leaf name looks like a secret key; the sample block scans clean', () => {
   for (const p of gatesLeafPaths(SETTINGS_DEFAULTS)) for (const part of p) assert.ok(!SECRET_KEY_NAMES.test(part), part);
-  assert.equal(gatesLeafPaths(SETTINGS_DEFAULTS).length, 12);
+  assert.equal(gatesLeafPaths(SETTINGS_DEFAULTS).length, 13);
   const block = { gates: { ...FULL, reuse: { ...FULL.reuse, env: ['MONGO_URL', 'NODE_ENV'], core: ['jest.config.js', 'src/**/*.ts'] } } };
   assert.deepEqual(settingsScanSecrets(block, '', []), []);
 });
 
 test('T-S1-13 schema and defaults agree for every gates leaf (both directions)', () => {
   assert.deepEqual(gatesAgreement(SETTINGS_DEFAULTS, schema, validateSchema), []);
-  assert.equal(gatesLeafPaths(SETTINGS_DEFAULTS).length, 12);
+  assert.equal(gatesLeafPaths(SETTINGS_DEFAULTS).length, 13);
 });
 
 test('T-S1-15 a hand edit to a bad value is a loud failure, not a skip; fixing it recovers', () => {

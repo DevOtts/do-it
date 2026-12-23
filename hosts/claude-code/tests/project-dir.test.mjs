@@ -15,6 +15,7 @@ function run(extra) {
   fs.writeFileSync(file, '');
   const base = { ...process.env };
   delete base.DO_IT_CONCLUDE_CLI;
+  delete base.DO_IT_ENV_FILE; // a do-it session exports it, and the hook keeps a value already set
   const env = { ...base, CLAUDE_ENV_FILE: file, CLAUDE_CONFIG_DIR: path.join(dir, 'no-config'), ...extra };
   for (const k of Object.keys(extra)) if (extra[k] === undefined) delete env[k];
   const r = cp.spawnSync(process.execPath, [HOOK], { env, encoding: 'utf8' });

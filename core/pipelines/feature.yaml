@@ -37,11 +37,15 @@ steps:
     loop_to: build
     max_rounds: 3
     on_limit: review-cap
+  - id: gate-train
+    type: code
+    adapter: gate-train
+    needs: [review]
   - id: deploy
     type: code
     persona: deployer
     adapter: deploy-it
-    needs: [review]
+    needs: [gate-train]
   - id: prove
     type: persona
     persona: runner

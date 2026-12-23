@@ -25,9 +25,13 @@ export function spineOf(repo, extra) {
   return s;
 }
 
+// A33: a fixed claim digest, for cases about the other parts of a key. Without one gateKeyFor stands the tree digest in,
+// so any edit moves every NARROW key. The digest itself is covered by T-A33-02 and T-A33-04.
+export const CLAIMS_PINNED = 'a'.repeat(64);
+
 export function keysOf(spine, files, depsOf) {
   const out = {};
-  for (const f of files) out[f] = gateKeyFor(spine, { file: f, runner: { name: 'jest', version: '29.7.0', argv: ['--ci'] }, deps: depsOf ? depsOf(f) : [] });
+  for (const f of files) out[f] = gateKeyFor(spine, { file: f, runner: { name: 'jest', version: '29.7.0', argv: ['--ci'] }, deps: depsOf ? depsOf(f) : [], unclaimed: CLAIMS_PINNED });
   return out;
 }
 

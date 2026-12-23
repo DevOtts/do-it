@@ -8,7 +8,7 @@ import {
 } from '../../src/gate-fingerprint.mjs';
 import { gateFpComponents } from '../../src/gate-fingerprint.mjs';
 import { FIX, SRC_DIR, cleanupTmp, hex, mutantCopy, sha, tmpDir, tmpStore } from './g1-helpers.mjs';
-import { FIX_ADAPTERS, fpRepo, spineOf, write } from './f1-helpers.mjs';
+import { CLAIMS_PINNED, FIX_ADAPTERS, fpRepo, spineOf, write } from './f1-helpers.mjs';
 
 after(cleanupTmp);
 
@@ -146,7 +146,7 @@ test('T-F1-15 --why names the one component each change invalidates, never a val
   const run = (envExtra, extra) => {
     const sp = spineOf({ ...repo, env: { ...repo.env, API_TOKEN: value, ...(envExtra || {}) } }, { store, reuse, ...(extra || {}) });
     gateFpComponentsWrite(store, sp);
-    const k = gateKeyFor(sp, { file: 'src/a.spec.ts', deps: ['src/dep.ts'] });
+    const k = gateKeyFor(sp, { file: 'src/a.spec.ts', deps: ['src/dep.ts'], unclaimed: CLAIMS_PINNED });
     return { sp, k };
   };
   const p = run();
