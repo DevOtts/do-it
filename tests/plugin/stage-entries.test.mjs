@@ -1,6 +1,6 @@
 // Stage entry skills: every stage the spine knows has a short /do-it:<name> skill that hands off to its companion
 // by the fully qualified name <stage>:<stage> only (a bare name can match user or claude.ai skills and be refused
-// as ambiguous). Run: node --test tests/plugin/*.test.mjs
+// as ambiguous). doc-it has the same kind of entry but is not a stage (1.3.1). Run: node --test tests/plugin/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -20,17 +20,21 @@ const ENTRIES = {
   conclude: 'conclude-it',
   reconcile: 'reconcile-it',
 };
+// Companions with a short entry that are not lifecycle stages: same hand-off rules, never in the it-result enum.
+const COMPANION_ENTRIES = { doc: 'doc-it' };
+const ALL = { ...ENTRIES, ...COMPANION_ENTRIES };
 const marketplace = JSON.parse(readFileSync(join(ROOT, '.claude-plugin/marketplace.json'), 'utf8'));
 const companions = JSON.parse(readFileSync(join(ROOT, 'core/companions.json'), 'utf8')).companions;
 
-test('T-SE-01 the entry map covers exactly the it-result stages and the folders are do-it plus the short names', () => {
+test('T-SE-01 the stage map covers exactly the it-result stages and the folders are do-it plus every short name', () => {
   assert.deepEqual(Object.values(ENTRIES).sort(), [...STAGES].sort());
+  for (const c of Object.values(COMPANION_ENTRIES)) assert.ok(!STAGES.includes(c), `${c} is not a stage`);
   const dirs = readdirSync(SKILLS).filter((d) => !d.startsWith('.')).sort();
-  assert.deepEqual(dirs, ['do-it', ...Object.keys(ENTRIES)].sort());
-  for (const s of STAGES) assert.ok(!existsSync(join(SKILLS, s)), `no ${s} folder (old name, no alias)`);
+  assert.deepEqual(dirs, ['do-it', ...Object.keys(ALL)].sort());
+  for (const s of Object.values(ALL)) assert.ok(!existsSync(join(SKILLS, s)), `no ${s} folder (old name, no alias)`);
 });
 
-for (const [short, stage] of Object.entries(ENTRIES)) {
+for (const [short, stage] of Object.entries(ALL)) {
   test(`T-SE-02 /do-it:${short} names itself, credits DevOtts and hands off to ${stage}:${stage} only`, () => {
     const p = join(SKILLS, short, 'SKILL.md');
     assert.ok(existsSync(p));

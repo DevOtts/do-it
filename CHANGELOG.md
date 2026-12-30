@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1 — 2026-12-29
+doc-it is part of the family: installing do-it installs it, and `/do-it:doc` opens it.
+
+- doc-it moves from optional to required (reverses the K2 ruling of 1.1.0 for doc-it only): it is in the plugin's `dependencies`, and `do-it doctor --install --host <host>` installs it with the rest. init-it and parallel-lifecycle stay optional.
+- `/do-it:doc` hands off to `doc-it:doc-it`, like the stage entries. doc-it is not a lifecycle stage: no preset, persona or `it-result` stage changes.
+- Pins doc-it 0.2.1, which hides its own `/doc-it:doc-it` entry from the slash menu while do-it is enabled. The other pins are unchanged.
+- Installed is not configured: `check archive` and `check expiry` need `.doc-it/config.json` in the project. Until `doc-it init` runs there, conclude-it prints `[skip] doc-it check archive not run: ...`.
+- Known limit on Codex and OpenCode: the skills installer copies only doc-it's `SKILL.md`, not its CLI. There, clone DevOtts/doc-it and point `DOC_IT_CLI` at its `scripts/doc-it.mjs`. On Claude Code the CLI comes with the plugin.
+
 ## 1.3.0 — 2026-12-23
 Resumable test gates: a gate that was killed, or that failed, resumes instead of starting over. Built for jest, vitest and pytest.
 

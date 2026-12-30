@@ -1,9 +1,9 @@
 {
   "exit_code": 0,
-  "message": "Installing plugin \"do-it@devotts\"...✔ Successfully installed plugin: do-it@devotts (scope: user) (+ 5 dependencies: prompt-it, plan-it, build-it, review-it, conclude-it)",
+  "message": "Installing plugin \"do-it@devotts\"...✔ Successfully installed plugin: do-it@devotts (scope: user) (+ 8 dependencies: prompt-it, plan-it, build-it, review-it, deploy-it, …)",
   "plugin_dependency_resolution": {
     "resolved": true,
-    "claude_version": "2.1.318 (Claude Code)",
+    "claude_version": "2.1.358 (Claude Code)",
     "config_dir": "scratch (empty CLAUDE_CONFIG_DIR)"
   },
   "headless_alias_start": {

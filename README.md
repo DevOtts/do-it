@@ -64,7 +64,7 @@ In the morning you read one table. Each row says VERIFIED with the evidence file
 /plugin install do-it@devotts
 ```
 
-Installing `do-it@devotts` installs the family through `dependencies`: prompt-it, plan-it, build-it, review-it, deploy-it, conclude-it and reconcile-it. We checked this on a real Claude Code install and the host resolved all seven.
+Installing `do-it@devotts` installs the family through `dependencies`: prompt-it, plan-it, build-it, review-it, deploy-it, conclude-it, reconcile-it and doc-it. We checked this on a real Claude Code install and the host resolved all eight.
 
 `/do-it:do-it` runs the whole lifecycle. To run one stage alone, use its short command; each hands off to the companion's own skill (`plan-it:plan-it` and so on) and does not start a full run:
 
@@ -77,8 +77,9 @@ Installing `do-it@devotts` installs the family through `dependencies`: prompt-it
 | `/do-it:deploy` | deploy-it |
 | `/do-it:conclude` | conclude-it |
 | `/do-it:reconcile` | reconcile-it |
+| `/do-it:doc` | doc-it (not a stage: documentation checks, at any time) |
 
-While do-it is enabled, every companion (prompt-it, plan-it, build-it, review-it, deploy-it, conclude-it, reconcile-it) hides its own skills from the slash menu, so each stage shows once, as `/do-it:<stage>`. `IT_COMPANION_MENU=show` brings them back.
+While do-it is enabled, every companion (prompt-it, plan-it, build-it, review-it, deploy-it, conclude-it, reconcile-it, doc-it) hides its own skills from the slash menu, so each one shows once, under `/do-it:`. `IT_COMPANION_MENU=show` brings them back.
 
 ### Codex
 
@@ -298,12 +299,12 @@ do-it/
 | [conclude-it](https://github.com/DevOtts/conclude-it) | closes the session and archives |
 | [reconcile-it](https://github.com/DevOtts/reconcile-it) | takes stock of drifted branches and worktrees: scan, plan, apply with approval |
 | [parallel-lifecycle](https://github.com/DevOtts/parallel-lifecycle) | worktree isolation for parallel slices |
-| [doc-it](https://github.com/DevOtts/doc-it) (optional) | documentation rules and checks: source tiers, archive closeout, expiry, stale checkout |
+| [doc-it](https://github.com/DevOtts/doc-it) | documentation rules and checks: source tiers, archive closeout, expiry, stale checkout |
 | [init-it](https://github.com/DevOtts/init-it) (optional) | registers a session against an implementation |
 
 ## Status
 
-Version 1.3.0. The first stable release was 1.0.0.
+Version 1.3.1. The first stable release was 1.0.0.
 
 In it: the spine and its commands, five presets, ten personas, the token meter, the owner pack with three renderers, the review-loop convergence controller, adapters for Claude Code, Codex, OpenCode and Engine, the plugin and marketplace, the review-it checkpoint policy enforced from `READINESS.json` at the finish line, and the fixtures that back the claims above.
 

@@ -26,6 +26,7 @@ Legend: G-n governance rule · T-<EID>-NN test case · Wn wave · Rn default · 
 | D19 | Engine ask channels and state | [DECIDED] asks answerable on Control Tower, chat/p2p and WhatsApp; state store may be DB rows, interactions or R2 (Engine chooses) | N1, N2 | Fernando · 2026-10-14 |
 | D20 | README | [DECIDED] marketing-grade README in the plan-it/build-it pattern, for promotion | R1 | Fernando · 2026-10-14 |
 | D21 | Plan size | [DECIDED] size L at G1 | all | Fernando · 2026-10-14 |
+| D22 | doc-it in the family | [CHANGED] required companion: a do-it dependency, opened with `/do-it:doc`. Reverses the 1.1.0 ruling (optional) for doc-it only; init-it and parallel-lifecycle stay optional. Not a stage | 1.3.1 | Fernando · 2026-12-29 |
 
 ## Open: recommendation attached
 | ID | Question | Recommendation | Why nobody should pick for you | Blocks |
